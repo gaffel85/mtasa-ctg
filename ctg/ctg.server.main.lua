@@ -283,34 +283,61 @@ function startGameIfEnoughPlayers()
     end
 end
 
-function goldDelivered(player)
-    outputServerLog("[CTG-TRACE] Gold delivered by " .. getPlayerName(player))
-    local oldHideout = getPlayerHideout(player).edl
-    removeOldHideout()
-	givePointsToPlayer(getGoldCarrier(), 500)
-    giveTeamScore(player, 500)
-    -- triggerEvent("goldDelivered", root, getGoldCarrier(), 500)
-	showTextGoldDelivered(getGoldCarrier())
+local lastOldHideout
 
-    local newGoldEdl = prepareNextGold()
-    outputServerLog("1 "..inspect(oldHideout))
-    activeRoundFinished(oldHideout, newGoldEdl)
+local isVictorySequenceActive = false
+
+function isVictorySequenceActiveFunc()
+    return isVictorySequenceActive
 end
+
+function goldDelivered(player)
+    if isVictorySequenceActive then return end
+    isVictorySequenceActive = true
+
+    outputServerLog("[CTG-TRACE] Gold delivered by " .. getPlayerName(player))
+    lastOldHideout = getPlayerHideout(player).edl
+    -- removeOldHideout() -- Delay this
+    givePointsToPlayer(getGoldCarrier(), 500)
+    giveTeamScore(player, 500)
+    showTextGoldDelivered(getGoldCarrier())
+    
+    -- clearGoldCarrier() -- Delay this
+    
+    -- Start cinematic victory sequence instead of immediate finish
+    if startVictorySequence then
+        startVictorySequence(player)
+    else
+        activeRoundFinished(lastOldHideout)
+    end
+end
+
+addEvent("onVictorySequenceFinished")
+addEventHandler("onVictorySequenceFinished", root, function()
+    if lastOldHideout then
+        outputServerLog("OLA: round finised")
+        activeRoundFinished(lastOldHideout)
+        lastOldHideout = nil
+        lastNewGoldEdl = nil
+    end
+end)
 
 function forceNextRound()
     removeOldHideout()
+    isVictorySequenceActive = false
     resetRoundVars()
     scheduleNextGold(1)
 end
 addEvent("forceNextRoundFromClient", true)
 addEventHandler("forceNextRoundFromClient", resourceRoot, forceNextRound)
 
-function activeRoundFinished(oldHideout, newGoldEdl)
+function activeRoundFinished(oldHideout)
+    removeOldHideout()
+    isVictorySequenceActive = false
     nextVehicle()
     resetRoundVars()
 
     local x, y, z = coordsFromEdl(oldHideout)
-    outputServerLog("1 "..inspect(oldHideout).." "..inspect(x).." "..inspect(y).." "..inspect(z))
     local gatherTime = math.min(getConst().goldSpawnTime, getConst().gatherTime)
     gatherPlayersAt(x, y, z, 70, gatherTime)
 
@@ -326,6 +353,7 @@ function resetRoundVars()
 end
 
 function resetGame()
+    isVictorySequenceActive = false
     removeOldHideout()
     removeOldGold()
     resetScore()
