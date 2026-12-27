@@ -4,6 +4,7 @@ local previousGoldCarrierResetter
 
 local tillbakaKakaShield = false
 local shieldedPlayer = nil
+local tillbakaKakaTimer = nil
 
 local vechicleHandlingLookup = {}
 
@@ -32,12 +33,24 @@ function shieldPlayer(player)
     addShieldedPlayer(player, 10000, 2)
 end
 
+local function clearTillbakaKakaTimer()
+    if isTimer(tillbakaKakaTimer) then
+        killTimer(tillbakaKakaTimer)
+    end
+    tillbakaKakaTimer = nil
+end
+
 function clearShield()
     if (shieldedPlayer) then
         removeShieldedPlayer(shieldedPlayer)
     end
     tillbakaKakaShield = false
     shieldedPlayer = nil
+end
+
+function clearGoldCarrierCooldown()
+    clearTillbakaKakaTimer()
+    clearShield()
 end
 
 function isShielded(player)
@@ -52,6 +65,7 @@ function clearGoldCarrier()
     end
     setGoldCarrier(nil)
     oldGoldCarrier = nil
+    clearTillbakaKakaTimer()
     clearShield()
     -- triggerClientEvent("onGoldCarrierChanged", nil, nil)
 
@@ -70,17 +84,21 @@ function changeGoldCarrier(player)
         return
     end
 
-    if ( isShielded(getGoldCarrier()) == true) then
+    if (isAlwaysStealMode() and isShielded(getGoldCarrier()) == true) then
 		-- outputChatBox("Did not change, tillbaka kaka")
 		return
 	end
 
     outputServerLog("[CTG-TRACE] Player " .. getPlayerName(player) .. " became the gold carrier")
 
-	shieldPlayer(player)
-	setTimer(function() 
-		clearShield()
-	end, getConst().tillbakaKakatime, 1)
+    clearTillbakaKakaTimer()
+    if isAlwaysStealMode() then
+        shieldPlayer(player)
+        tillbakaKakaTimer = setTimer(function()
+            tillbakaKakaTimer = nil
+            clearShield()
+        end, getConst().tillbakaKakatime, 1)
+    end
 
     setGoldCarrier(player)
     --tillbakaKakaShield = true
@@ -173,4 +191,8 @@ addEventHandler("onRequestGoldSteal", root, function()
         outputServerLog("[CTG-TETHER] Vertical steal successful: " .. getPlayerName(requester) .. " stole from " .. getPlayerName(carrier))
         changeGoldCarrier(requester)
     end
+end)
+
+addEventHandler("onResourceStop", resourceRoot, function()
+    clearTillbakaKakaTimer()
 end)

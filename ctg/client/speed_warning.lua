@@ -43,8 +43,45 @@ local function createWarningUI()
 end
 
 local lastCapableTick = 0
+local lowSpeedStartTime = nil
+local wasMomentumActive = false
+
+local function resetMomentumWarnings()
+    currentAlpha = 0
+    targetAlpha = 0
+    lastCapableTick = 0
+    lowSpeedStartTime = nil
+
+    if warningInterface and isElement(warningInterface) then
+        if not DGS then DGS = exports.dgs end
+        if DGS then
+            DGS:dgsSetVisible(warningInterface, false)
+            DGS:dgsSetAlpha(warningInterface, 0)
+        end
+    end
+
+    if getElementData(localPlayer, "isCapableOfStealing") == true then
+        setElementData(localPlayer, "isCapableOfStealing", false, true)
+    end
+end
+
+addEventHandler("onClientElementDataChange", resourceRoot, function(dataName)
+    if dataName == getGoldStealModeDataKey() and not isMomentumStealMode() then
+        wasMomentumActive = false
+        resetMomentumWarnings()
+    end
+end)
 
 addEventHandler("onClientRender", root, function()
+    if not isMomentumStealMode() then
+        if wasMomentumActive then
+            wasMomentumActive = false
+            resetMomentumWarnings()
+        end
+        return
+    end
+    wasMomentumActive = true
+
     if not DGS then 
         DGS = exports.dgs
         if not DGS then return end
@@ -140,7 +177,6 @@ end)
 
 -- 2D HUD Warning logic for stationary blockers
 local SCREEN_WIDTH, SCREEN_HEIGHT = guiGetScreenSize()
-local lowSpeedStartTime = nil
 local lastPulsePhase = 0
 local lastPulseTick = getTickCount()
 
@@ -170,6 +206,11 @@ local function getOpponentHideoutPos()
 end
 
 addEventHandler("onClientRender", root, function()
+    if not isMomentumStealMode() then
+        lowSpeedStartTime = nil
+        return
+    end
+
     local localVehicle = getPedOccupiedVehicle(localPlayer)
     if not localVehicle then 
         lowSpeedStartTime = nil

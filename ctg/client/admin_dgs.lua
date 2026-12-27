@@ -4,6 +4,8 @@ local adminWindow = nil
 local playerList = nil
 local destCombo = nil
 local momentumRows = {}
+local stealModeLabel = nil
+local stealModeToggleBtn = nil
 local localConsts = nil
 
 -- Temp Power UI elements
@@ -94,19 +96,53 @@ local function updatePlayerList()
     end
 end
 
+local function updateStealModeUI()
+    local mode = getGoldStealMode()
+    if isElement(stealModeLabel) then
+        DGS:dgsSetText(stealModeLabel, "Steal Mode: " .. getGoldStealModeLabel(mode))
+    end
+    if isElement(stealModeToggleBtn) then
+        local btnText = (mode == STEAL_MODE_ALWAYS)
+            and "Switch to Momentum-Based"
+            or "Switch to Always Steal (Cooldown)"
+        DGS:dgsSetText(stealModeToggleBtn, btnText)
+    end
+end
+
+addEventHandler("onClientElementDataChange", resourceRoot, function(dataName)
+    if dataName == getGoldStealModeDataKey() then
+        updateStealModeUI()
+    end
+end)
+
 local function refreshMomentumTab(tab)
+    if isElement(stealModeLabel) then destroyElement(stealModeLabel) end
+    if isElement(stealModeToggleBtn) then destroyElement(stealModeToggleBtn) end
+    stealModeLabel = nil
+    stealModeToggleBtn = nil
+
     for _, row in ipairs(momentumRows) do
         if isElement(row.label) then destroyElement(row.label) end
         if isElement(row.edit) then destroyElement(row.edit) end
     end
     momentumRows = {}
 
+    stealModeLabel = DGS:dgsCreateLabel(10, 10, 440, 25, "", false, tab)
+    DGS:dgsSetProperty(stealModeLabel, "alignment", {"left", "center"})
+    stealModeToggleBtn = DGS:dgsCreateButton(10, 38, 440, 30, "", false, tab)
+    updateStealModeUI()
+
+    addEventHandler("onDgsMouseClickUp", stealModeToggleBtn, function()
+        local nextMode = isMomentumStealMode() and STEAL_MODE_ALWAYS or STEAL_MODE_MOMENTUM
+        triggerServerEvent("adminSetGoldStealMode", resourceRoot, nextMode)
+    end, false)
+
     localConsts = getElementData(resourceRoot, "props")
     if not localConsts or not localConsts.momentum then return end
 
     local index = 0
     for key, value in pairs(localConsts.momentum) do
-        local yPos = 10 + (index * 35)
+        local yPos = 80 + (index * 35)
         local label = DGS:dgsCreateLabel(10, yPos, 150, 30, key, false, tab)
         DGS:dgsSetProperty(label, "alignment", {"right", "center"})
         local edit = DGS:dgsCreateEdit(170, yPos, 100, 30, tostring(value), false, tab)
@@ -122,6 +158,8 @@ local function toggleAdminWindow()
         showCursor(false)
         powerListPane = nil
         powerRows = {}
+        stealModeLabel = nil
+        stealModeToggleBtn = nil
     else
         local screenW, screenH = guiGetScreenSize()
         local width, height = 500, 700
@@ -239,6 +277,8 @@ local function toggleAdminWindow()
             showCursor(false)
             powerListPane = nil
             powerRows = {}
+            stealModeLabel = nil
+            stealModeToggleBtn = nil
         end, false)
         triggerServerEvent("onSetTempPowerQuota", resourceRoot, nil)
         showCursor(true)

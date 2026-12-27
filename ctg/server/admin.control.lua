@@ -3,6 +3,7 @@ addEvent("fromClientSetPlayerMoney", true)
 addEvent("fromClientSetPlayerScore", true)
 addEvent("fromClientSetPlayerRank", true)
 addEvent("savePropsFromServer", true)
+addEvent("adminSetGoldStealMode", true)
 
 -- handler for money. first parameter is the player nick, second is the money
 addEventHandler("fromClientSetPlayerMoney", getRootElement(),
@@ -259,6 +260,46 @@ addEventHandler("savePropsFromServer", getRootElement(),
         if file then
             fileWrite(file, inspect(props))
             fileClose(file)
+        end
+    end
+)
+
+local function isAuthorizedAdmin(player)
+    if not isElement(player) then
+        return false
+    end
+
+    local acc = getPlayerAccount(player)
+    if acc and not isGuestAccount(acc) then
+        local adminGroup = aclGetGroup("Admin")
+        if adminGroup and isObjectInACLGroup("user." .. getAccountName(acc), adminGroup) then
+            return true
+        end
+    end
+
+    return hasObjectPermissionTo(player, "command.ban", false)
+end
+
+addEventHandler("adminSetGoldStealMode", resourceRoot,
+    function(targetMode)
+        if not isAuthorizedAdmin(client) then
+            outputChatBox("#FF4444[CTG] #FFFFFFYou are not authorized to change the gold stealing mode.", client, 255, 255, 255, true)
+            return
+        end
+
+        if targetMode ~= STEAL_MODE_ALWAYS and targetMode ~= STEAL_MODE_MOMENTUM then
+            return
+        end
+
+        if targetMode == getGoldStealMode() then
+            return
+        end
+
+        if setGoldStealMode(targetMode) then
+            if targetMode == STEAL_MODE_MOMENTUM and clearGoldCarrierCooldown then
+                clearGoldCarrierCooldown()
+            end
+            outputChatBox("#FFD700[CTG] #FFFFFFGold stealing mode changed to: " .. getGoldStealModeLabel(targetMode), root, 255, 255, 255, true)
         end
     end
 )
