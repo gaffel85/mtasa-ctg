@@ -6,6 +6,7 @@ local victorySequenceId = 0
 local victoryWinner = nil
 local enemyVehicles = {}
 local desatShader = nil
+local desatScreenSource = nil
 
 local function getVehicleBoundingBox(winner, enemies)
     local x1, y1, z1 = getElementPosition(winner)
@@ -127,8 +128,11 @@ addEventHandler("onClientVictorySequenceStart", root, function(winner, sequenceI
         if not desatShader then
             desatShader = dxCreateShader("desat.fx")
         end
-        if desatShader then
-            dxSetShaderValue(desatShader, "ScreenSource", dxCreateScreenSource(screenWidth, screenHeight))
+        if not desatScreenSource then
+            desatScreenSource = dxCreateScreenSource(screenWidth, screenHeight)
+        end
+        if desatShader and desatScreenSource then
+            dxSetShaderValue(desatShader, "ScreenSource", desatScreenSource)
             addEventHandler("onClientHUDRender", root, renderDesat)
         end
     end
@@ -142,22 +146,38 @@ addEventHandler("onClientVictorySequenceStart", root, function(winner, sequenceI
 end)
 
 function renderDesat()
-    if desatShader then
-        dxUpdateScreenSource(dxGetShaderValue(desatShader, "ScreenSource"))
+    if desatShader and desatScreenSource then
+        dxUpdateScreenSource(desatScreenSource)
         dxDrawImage(0, 0, screenWidth, screenHeight, desatShader)
     end
 end
 
 function stopVictorySequence()
-    if not isVictoryActive then return end
     isVictoryActive = false
     removeEventHandler("onClientPreRender", root, updateVictoryCamera)
     removeEventHandler("onClientHUDRender", root, renderDesat)
     removeEventHandler("onClientHUDRender", root, renderVictoryTitle)
+
+    if isElement(desatScreenSource) then
+        destroyElement(desatScreenSource)
+    end
+    desatScreenSource = nil
+
+    if isElement(desatShader) then
+        destroyElement(desatShader)
+    end
+    desatShader = nil
     
     setPlayerHudComponentVisible("all", true)
     setCameraTarget(localPlayer)
 end
+
+addEventHandler("onClientResourceStop", resourceRoot, function()
+    stopVictorySequence()
+    setPlayerHudComponentVisible("all", true)
+    setCameraTarget(localPlayer)
+    fadeCamera(true, 0)
+end)
 
 -- Manual triggers for debugging
 for i = 1, 5 do

@@ -91,7 +91,15 @@ function prepareNextGold()
     nextGoldEdl = chooseRandomCloseToByLimits(goldSpawns, meanPositionOfPlayers(), getConst().goldSpawnDistance, getConst().goldSpawnSafeDistance, getConst().goldSpawnMinDistance)
 end
 
+function cancelScheduledGold()
+    if isTimer(spawnTimer) then
+        killTimer(spawnTimer)
+    end
+    spawnTimer = nil
+end
+
 function scheduleNextGold(countdown)
+    cancelScheduledGold()
     spawnTimer = setTimer(spawnNewGold, countdown * 1000, 1)
     countDownTextForAll(countdown, coundownTextKey, "Gold will spawn in", nil, nil, 0.5, 0.4, 88, 255, 120, 255, 3)
 end
@@ -112,6 +120,7 @@ function spawnNewGold()
         desc = getElementData(spawnEdl, "desc")
     }
     spawnGoldAtTransform(posX, posY, posZ)
+    return posX, posY, posZ
 end
 
 function spawnGoldAtTransform(posX, posY, posZ, hideVisual)
@@ -299,10 +308,12 @@ end)
 
 -- onResourceStart clear timers
 addEventHandler("onResourceStart", getResourceRootElement(getThisResource()), function()
-    if (spawnTimer) then
+    if isTimer(spawnTimer) then
         killTimer(spawnTimer)
     end
-    if (countDownTimer) then
+    spawnTimer = nil
+    if isTimer(countDownTimer) then
         killTimer(countDownTimer)
     end
+    countDownTimer = nil
 end)

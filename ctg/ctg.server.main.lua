@@ -241,11 +241,25 @@ end)
 
 function joinHandler()
     local saved = getSavedPlayerState and getSavedPlayerState(source)
+    local inTransition = isRoundTransitionLocked and isRoundTransitionLocked()
+
     if saved then
         restoreSavedState(source, saved)
+        if inTransition then
+            local joiningPlayer = source
+            setTimer(function()
+                if isElement(joiningPlayer) and isRoundTransitionLocked and isRoundTransitionLocked() then
+                    handlePlayerJoinDuringTransition(joiningPlayer)
+                end
+            end, 100, 1)
+        end
     else
         outputServerLog("[CTG-MAIN] No saved state for " .. getPlayerName(source))
-        spawn(source, false)
+        if inTransition then
+            handlePlayerJoinDuringTransition(source)
+        else
+            spawn(source, false)
+        end
     end
     startGameIfEnoughPlayers()
   -- outputChatBox("Welcome to Capture the Gold!", source)
@@ -323,6 +337,12 @@ addEventHandler("onVictorySequenceFinished", root, function()
 end)
 
 function forceNextRound()
+    if cancelVictorySequenceTimers then
+        cancelVictorySequenceTimers()
+    end
+    if cancelRoundTransition then
+        cancelRoundTransition()
+    end
     removeOldHideout()
     isVictorySequenceActive = false
     resetRoundVars()
@@ -334,14 +354,17 @@ addEventHandler("forceNextRoundFromClient", resourceRoot, forceNextRound)
 function activeRoundFinished(oldHideout)
     removeOldHideout()
     isVictorySequenceActive = false
-    nextVehicle()
     resetRoundVars()
 
-    local x, y, z = coordsFromEdl(oldHideout)
-    local gatherTime = math.min(getConst().goldSpawnTime, getConst().gatherTime)
-    gatherPlayersAt(x, y, z, 70, gatherTime)
-
-    scheduleNextGold(getConst().goldSpawnTime)
+    if startPostDeliveryTransition then
+        startPostDeliveryTransition(oldHideout)
+    else
+        nextVehicle()
+        local x, y, z = coordsFromEdl(oldHideout)
+        local gatherTime = math.min(getConst().goldSpawnTime, getConst().gatherTime)
+        gatherPlayersAt(x, y, z, 70, gatherTime)
+        scheduleNextGold(getConst().goldSpawnTime)
+    end
 end
 
 function resetRoundVars()
@@ -353,6 +376,12 @@ function resetRoundVars()
 end
 
 function resetGame()
+    if cancelVictorySequenceTimers then
+        cancelVictorySequenceTimers()
+    end
+    if cancelRoundTransition then
+        cancelRoundTransition()
+    end
     isVictorySequenceActive = false
     removeOldHideout()
     removeOldGold()
@@ -379,6 +408,7 @@ function playerDied(player)
     
     -- Safety timer: if player is still dead after 4 seconds, spawn them normally
     setTimer(function(p)
+        if isRoundTransitionLocked and isRoundTransitionLocked() then return end
         if isElement(p) and isPedDead(p) then
             local x, y, z = getElementPosition(p)
             local closestSpawn = positionCloseTo(spawnPoints, {x = x, y = y, z = z}, 0)

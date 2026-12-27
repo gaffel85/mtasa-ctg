@@ -28,6 +28,7 @@
 	<script src="shared/math.lua" type="client" />-->
 	<script src="shared/camera.path.lua" type="client" />
 	<script src="client/events.lua" type="client" />
+	<script src="client/round_countdown.client.lua" type="client" />
 	<script src="data/stealmode.shared.lua" />
 	<script src="data/stealmode.shared.lua" type="client" />
 	<script src="data/stealmode.server.lua" />
@@ -146,6 +147,7 @@
 	<script src="shared/vehicle.data.lua" type="client" />
 	<script src="shared/vehicle.data.lua" />
 
+	<script src="server/round_transition.manager.lua" />
 	<script src="ctg.server.gold.lua" />
 	<script src="ctg.server.goldcarrier.lua" />
 

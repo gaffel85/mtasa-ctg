@@ -69,7 +69,7 @@ function makePlayerGhost(player, seconds, safeCheck, invisible)
     if isGhost(player) then
         -- extend timer
         local record = ghosts[player]
-        if record.timer then
+        if isTimer(record.timer) then
             killTimer(record.timer)
         end
         record.seconds = seconds
@@ -106,5 +106,24 @@ addEventHandler("onPlayerJoin", getRootElement(), function ()
             triggerClientEvent("makeGhostFromServer", getRootElement(), player, record.invisible)
         end
     end
+end)
+
+addEventHandler("onPlayerQuit", getRootElement(), function()
+    local record = ghosts[source]
+    if record then
+        if isTimer(record.timer) then
+            killTimer(record.timer)
+        end
+        ghosts[source] = nil
+    end
+end)
+
+addEventHandler("onResourceStop", resourceRoot, function()
+    for player, record in pairs(ghosts) do
+        if record and isTimer(record.timer) then
+            killTimer(record.timer)
+        end
+    end
+    ghosts = {}
 end)
 

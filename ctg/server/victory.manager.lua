@@ -1,7 +1,40 @@
 local victorySequenceDuration = 5000
+local orbitalStrikeTimer = nil
+local victoryEndTimer = nil
+
+local function killVictoryTimer(timerHandle)
+    if isTimer(timerHandle) then
+        killTimer(timerHandle)
+    end
+    return nil
+end
+
+function cancelVictorySequenceTimers()
+    orbitalStrikeTimer = killVictoryTimer(orbitalStrikeTimer)
+    victoryEndTimer = killVictoryTimer(victoryEndTimer)
+
+    for _, veh in ipairs(getElementsByType("vehicle")) do
+        if isElement(veh) then
+            setElementFrozen(veh, false)
+            setElementData(veh, "invulnerable", nil)
+        end
+    end
+
+    setGameSpeed(1.0)
+
+    for _, p in ipairs(getElementsByType("player")) do
+        if isElement(p) then
+            setControlState(p, "accelerate", false)
+        end
+    end
+end
 
 addEventHandler("onResourceStart", resourceRoot, function()
     victorySequenceDuration = getConst().victorySequenceDuration or 5000
+end)
+
+addEventHandler("onResourceStop", resourceRoot, function()
+    cancelVictorySequenceTimers()
 end)
 
 addEvent("onServerVictorySequenceStart", true)
@@ -35,6 +68,8 @@ function startVictorySequence(winner, forcedSequenceId)
         sequenceId = sequenceId or 1
     end
     
+    cancelVictorySequenceTimers()
+
     local winnersTeam = getCtgTeam(winner)
     local winningVehicle = getPedOccupiedVehicle(winner)
     
@@ -91,28 +126,35 @@ function startVictorySequence(winner, forcedSequenceId)
             end
         end
         
-        setTimer(function()
+        orbitalStrikeTimer = setTimer(function()
+            orbitalStrikeTimer = nil
             for _, veh in ipairs(enemyVehicles) do
-                local ex, ey, ez = getElementPosition(veh)
-                createExplosion(ex, ey, ez, 10) -- Large explosion effect
-                blowVehicle(veh)
+                if isElement(veh) then
+                    local ex, ey, ez = getElementPosition(veh)
+                    createExplosion(ex, ey, ez, 10) -- Large explosion effect
+                    blowVehicle(veh)
+                end
             end
         end, 2000, 1)
     elseif sequenceId == 5 then -- Automated Getaway
         setElementData(winningVehicle, "invulnerable", true)
-        setPedControlState(winner, "accelerate", true)
-        setPedControlState(winner, "vehicle_left", false)
-        setPedControlState(winner, "vehicle_right", false)
-        setPedControlState(winner, "brake_reverse", false)
+        setControlState(winner, "accelerate", true)
+        setControlState(winner, "vehicle_left", false)
+        setControlState(winner, "vehicle_right", false)
+        setControlState(winner, "brake_reverse", false)
     end
 
     -- Cleanup timer
-    setTimer(function()
+    victoryEndTimer = setTimer(function()
+        victoryEndTimer = nil
         endVictorySequence(sequenceId)
     end, victorySequenceDuration, 1)
 end
 
 function endVictorySequence(sequenceId)
+    orbitalStrikeTimer = killVictoryTimer(orbitalStrikeTimer)
+    victoryEndTimer = killVictoryTimer(victoryEndTimer)
+
     -- Global cleanup for all sequences
     for _, veh in ipairs(getElementsByType("vehicle")) do
         setElementFrozen(veh, false)
@@ -128,7 +170,7 @@ function endVictorySequence(sequenceId)
     if sequenceId == 5 then
         local winners = getElementsByType("player") -- Simple fallback to clear all just in case
         for _, p in ipairs(winners) do
-            setPedControlState(p, "accelerate", false)
+            setControlState(p, "accelerate", false)
         end
     end
 

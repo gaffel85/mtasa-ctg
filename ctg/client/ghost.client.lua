@@ -18,13 +18,14 @@ function isInvisibleGhost(player)
 end
 
 function makeMeGhostForMyself(player, vehicle)
+    if not isElement(player) or not isElement(vehicle) then return end
     setElementAlpha( vehicle, defaultAlpha )
     setElementAlpha( player, defaultAlpha )
     
     for i, otherPlayer in ipairs(getElementsByType("player")) do
         if otherPlayer ~= player then
             local otherVehicle = getPedOccupiedVehicle( otherPlayer )
-            if otherVehicle then
+            if isElement(otherVehicle) then
                 setElementCollidableWith( vehicle, otherVehicle , false)
             end
         end
@@ -32,6 +33,7 @@ function makeMeGhostForMyself(player, vehicle)
 end
 
 function makeOtherPlayerGhostForMe(player, vehicle, invisible)
+    if not isElement(player) or not isElement(vehicle) then return end
     local alpha = defaultAlpha
     if (invisible) then
         alpha = 0
@@ -44,7 +46,7 @@ function makeOtherPlayerGhostForMe(player, vehicle, invisible)
     end
 
     local otherVehicle = getPedOccupiedVehicle( getLocalPlayer() )
-    if otherVehicle then
+    if isElement(otherVehicle) then
         setElementCollidableWith( vehicle, otherVehicle , false)
     end
 end
@@ -65,6 +67,7 @@ end
 addEventHandler("makeGhostFromServer", getRootElement(), onMakeGhostFromServer)
 
 function unmakeMeGhostForMyself(player, vehicle)
+    if not isElement(player) or not isElement(vehicle) then return end
     setElementAlpha( vehicle, 255 )
     setElementAlpha( player, 255 )
     setVehicleOverrideLights ( vehicle, 0 ) 
@@ -73,7 +76,7 @@ function unmakeMeGhostForMyself(player, vehicle)
     for i, otherPlayer in ipairs(getElementsByType("player")) do
         if not isPlayerGhost(otherPlayer) then
             local otherVehicle = getPedOccupiedVehicle( otherPlayer )
-            if otherVehicle then
+            if isElement(otherVehicle) then
                 setElementCollidableWith( vehicle, otherVehicle , true)
             end
         end
@@ -81,11 +84,12 @@ function unmakeMeGhostForMyself(player, vehicle)
 end
 
 function unmakeOtherPlayerGhostForMe(player, vehicle)
+    if not isElement(player) or not isElement(vehicle) then return end
     setElementAlpha( vehicle, 255 )
     setElementAlpha( player, 255 )
 
     local otherVehicle = getPedOccupiedVehicle( getLocalPlayer() )
-    if otherVehicle then
+    if isElement(otherVehicle) then
         setElementCollidableWith( vehicle, otherVehicle , true)
     end
 end
