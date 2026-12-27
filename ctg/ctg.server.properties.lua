@@ -20,6 +20,7 @@ local props = {
         roundFadeOutMs = 1000,
         roundBlackHoldMs = 500,
         roundFadeInMs = 1000,
+        goldPreviewOrbitMs = 8000,
         roundStartCountdownSeconds = 3,
         roundStartGhostAfterGoSeconds = 3,
         tillbakaKakatime = 5000,

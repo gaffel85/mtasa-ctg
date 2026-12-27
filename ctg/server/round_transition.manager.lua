@@ -1,6 +1,9 @@
-local transitionPhase = nil -- nil | "delay" | "fade_out" | "black" | "fade_in" | "countdown"
+local transitionPhase = nil -- nil | "delay" | "fade_out" | "black" | "gold_preview" | "countdown"
 local activeTimers = {}
 local spawnPos = nil -- { x, y, z, rz }
+local goldPos = nil -- { x, y, z }
+local previewStartTick = nil
+local previewEndTick = nil
 local countdownEndTick = nil
 local lockedPlayers = {}
 
@@ -11,6 +14,7 @@ local function getTransitionConfig()
         roundFadeOutMs = consts.roundFadeOutMs or 1000,
         roundBlackHoldMs = consts.roundBlackHoldMs or 500,
         roundFadeInMs = consts.roundFadeInMs or 1000,
+        goldPreviewOrbitMs = consts.goldPreviewOrbitMs or 8000,
         roundStartCountdownSeconds = consts.roundStartCountdownSeconds or 3,
         roundStartGhostAfterGoSeconds = consts.roundStartGhostAfterGoSeconds or 3,
     }
@@ -106,7 +110,9 @@ local function placeAndLockPlayer(player, x, y, z, rz, ghostSeconds, fadeBlack)
                 setElementPosition(vehicle, x, y, spawnZ)
                 setElementRotation(vehicle, 0, 0, rz)
             end
-            setCameraTarget(player, player)
+            if transitionPhase ~= "gold_preview" then
+                setCameraTarget(player, player)
+            end
             if transitionPhase ~= nil then
                 local stillBlack = (transitionPhase == "fade_out" or transitionPhase == "black")
                 lockVehicleAndPlayer(player, vehicle, ghostSeconds, stillBlack)
@@ -141,13 +147,16 @@ function handlePlayerJoinDuringTransition(player)
 
     if shouldBeBlack then
         fadeCamera(player, false, 0)
-    elseif transitionPhase == "fade_in" or transitionPhase == "countdown" then
+    elseif transitionPhase == "gold_preview" or transitionPhase == "countdown" then
         fadeCamera(player, true, 0)
     end
 
     if spawnPos then
         local ghostSeconds = cfg.roundStartCountdownSeconds + cfg.roundStartGhostAfterGoSeconds
-        if transitionPhase == "countdown" and countdownEndTick then
+        if transitionPhase == "gold_preview" and previewEndTick then
+            local remainingPreviewSec = math.max(0.5, (previewEndTick - getTickCount()) / 1000)
+            ghostSeconds = remainingPreviewSec + cfg.roundStartCountdownSeconds + cfg.roundStartGhostAfterGoSeconds
+        elseif transitionPhase == "countdown" and countdownEndTick then
             local remainingSec = math.max(0.5, (countdownEndTick - getTickCount()) / 1000)
             ghostSeconds = remainingSec + cfg.roundStartGhostAfterGoSeconds
         end
@@ -156,7 +165,11 @@ function handlePlayerJoinDuringTransition(player)
         return
     end
 
-    if transitionPhase == "countdown" and countdownEndTick then
+    if transitionPhase == "gold_preview" and goldPos and previewStartTick and previewEndTick then
+        local elapsedMs = math.max(0, getTickCount() - previewStartTick)
+        local durationMs = math.max(100, previewEndTick - previewStartTick)
+        triggerClientEvent(player, "onClientGoldPreviewStart", resourceRoot, goldPos.x, goldPos.y, goldPos.z, durationMs, elapsedMs)
+    elseif transitionPhase == "countdown" and countdownEndTick then
         local remainingSec = math.max(1, math.ceil((countdownEndTick - getTickCount()) / 1000))
         triggerClientEvent(player, "onClientRoundCountdownStart", resourceRoot, remainingSec)
     end
@@ -180,6 +193,9 @@ function releaseAllPlayers()
     end
 
     lockedPlayers = {}
+    goldPos = nil
+    previewStartTick = nil
+    previewEndTick = nil
     countdownEndTick = nil
     transitionPhase = nil
     spawnPos = nil
@@ -196,16 +212,23 @@ function cancelRoundTransition()
                 setElementFrozen(vehicle, false)
             end
             toggleAllControls(player, true, true, true)
+            if hadTransition then
+                setCameraTarget(player, player)
+            end
             fadeCamera(player, true, 0)
         end
     end
 
     lockedPlayers = {}
+    goldPos = nil
+    previewStartTick = nil
+    previewEndTick = nil
     countdownEndTick = nil
     transitionPhase = nil
     spawnPos = nil
 
     if hadTransition then
+        triggerClientEvent("onClientGoldPreviewStop", resourceRoot)
         triggerClientEvent("onClientRoundCountdownStop", resourceRoot)
     end
 end
@@ -240,10 +263,14 @@ function startPostDeliveryTransition(oldHideoutEdl)
             end
 
             local gx, gy, gz = spawnNewGold()
+            gx = tonumber(gx) or 0
+            gy = tonumber(gy) or 0
+            gz = tonumber(gz) or 0
+            goldPos = { x = gx, y = gy, z = gz }
             local rz = computeHeadingToTarget(sx, sy, gx, gy)
             spawnPos = { x = sx, y = sy, z = sz, rz = rz }
 
-            local initialGhostSeconds = (cfg.roundBlackHoldMs + cfg.roundFadeInMs) / 1000
+            local initialGhostSeconds = (cfg.roundBlackHoldMs + cfg.goldPreviewOrbitMs) / 1000
                 + cfg.roundStartCountdownSeconds
                 + cfg.roundStartGhostAfterGoSeconds
 
@@ -253,9 +280,14 @@ function startPostDeliveryTransition(oldHideoutEdl)
                 end
             end
 
-            -- Step 3: Fade back in while keeping all players locked in place
+            -- Step 3: Fade in onto a single 360-degree camera orbit preview around the new Gold Bar
             scheduleTimer(function()
-                transitionPhase = "fade_in"
+                transitionPhase = "gold_preview"
+                previewStartTick = getTickCount()
+                previewEndTick = previewStartTick + cfg.goldPreviewOrbitMs
+
+                triggerClientEvent("onClientGoldPreviewStart", resourceRoot, gx, gy, gz, cfg.goldPreviewOrbitMs, 0)
+
                 local fadeInSec = cfg.roundFadeInMs / 1000
                 for _, player in ipairs(getElementsByType("player")) do
                     if isElement(player) then
@@ -263,8 +295,17 @@ function startPostDeliveryTransition(oldHideoutEdl)
                     end
                 end
 
-                -- Step 4: Synchronized countdown while locked
+                -- Step 4: Jump camera to start position and begin synchronized countdown while locked
                 scheduleTimer(function()
+                    previewStartTick = nil
+                    previewEndTick = nil
+                    triggerClientEvent("onClientGoldPreviewStop", resourceRoot)
+                    for _, player in ipairs(getElementsByType("player")) do
+                        if isElement(player) then
+                            setCameraTarget(player, player)
+                        end
+                    end
+
                     transitionPhase = "countdown"
                     local countdownSeconds = cfg.roundStartCountdownSeconds
                     countdownEndTick = getTickCount() + (countdownSeconds * 1000)
@@ -274,7 +315,7 @@ function startPostDeliveryTransition(oldHideoutEdl)
                     scheduleTimer(function()
                         releaseAllPlayers()
                     end, countdownSeconds * 1000)
-                end, cfg.roundFadeInMs)
+                end, cfg.goldPreviewOrbitMs)
             end, cfg.roundBlackHoldMs)
         end, cfg.roundFadeOutMs)
     end, cfg.postVictoryDelayMs)

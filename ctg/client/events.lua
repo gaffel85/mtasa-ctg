@@ -7,6 +7,8 @@ addEvent("startCatchUp", true)
 addEvent("stopCatchUp", true)
 addEvent("onClientRoundCountdownStart", true)
 addEvent("onClientRoundCountdownStop", true)
+addEvent("onClientGoldPreviewStart", true)
+addEvent("onClientGoldPreviewStop", true)
 
 function outputLog(message)
     outputConsole(message)
