@@ -41,7 +41,9 @@ addEventHandler("onSuperCatchupRelease", resourceRoot, function()
     if vehicle then
         setElementFrozen(vehicle, false)
         toggleAllControls(client, true, true, true)
-        setVehicleDamageProof(vehicle, false)
+        if not isPlayerInvulnerable(client) then
+            setVehicleDamageProof(vehicle, false)
+        end
         
         -- Use velocity stored at T=2s (when teleport/spawn happened)
         local vel = storedVelocity[client]

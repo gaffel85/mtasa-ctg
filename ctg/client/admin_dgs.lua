@@ -92,6 +92,9 @@ local function updatePlayerList()
         local hasPower = getElementData(player, "hasSuperCatchup")
         DGS:dgsGridListSetItemText(playerList, row, 2, hasPower and "Yes" or "No")
         DGS:dgsGridListSetItemColor(playerList, row, 2, hasPower and tocolor(0, 255, 0) or tocolor(255, 0, 0))
+        local invuln = isPlayerInvulnerable(player)
+        DGS:dgsGridListSetItemText(playerList, row, 3, invuln and "Yes" or "No")
+        DGS:dgsGridListSetItemColor(playerList, row, 3, invuln and tocolor(0, 255, 0) or tocolor(255, 0, 0))
         if destCombo then DGS:dgsComboBoxAddItem(destCombo, playerName) end
     end
 end
@@ -112,6 +115,12 @@ end
 addEventHandler("onClientElementDataChange", resourceRoot, function(dataName)
     if dataName == getGoldStealModeDataKey() then
         updateStealModeUI()
+    end
+end)
+
+addEventHandler("onClientElementDataChange", root, function(dataName)
+    if isElement(adminWindow) and (dataName == getPlayerInvulnerableDataKey() or dataName == "hasSuperCatchup") then
+        updatePlayerList()
     end
 end)
 
@@ -169,8 +178,9 @@ local function toggleAdminWindow()
         
         local playerTab = DGS:dgsCreateTab("Players", tabPanel)
         playerList = DGS:dgsCreateGridList(10, 10, width - 20, height - 300, false, playerTab)
-        DGS:dgsGridListAddColumn(playerList, "Player", 0.6)
-        DGS:dgsGridListAddColumn(playerList, "Power", 0.3)
+        DGS:dgsGridListAddColumn(playerList, "Player", 0.5)
+        DGS:dgsGridListAddColumn(playerList, "Power", 0.2)
+        DGS:dgsGridListAddColumn(playerList, "Invuln", 0.2)
         
         local grantBtn = DGS:dgsCreateButton(10, height - 280, (width - 30) / 2, 30, "Toggle Super Catchup", false, playerTab)
         addEventHandler("onDgsMouseClickUp", grantBtn, function()
@@ -197,12 +207,24 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local fixBtn = DGS:dgsCreateButton(10, height - 240, width - 20, 30, "Fix & Respawn Player", false, playerTab)
+        local fixBtn = DGS:dgsCreateButton(10, height - 240, (width - 30) / 2, 30, "Fix & Respawn Player", false, playerTab)
         addEventHandler("onDgsMouseClickUp", fixBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
                 local playerName = DGS:dgsGridListGetItemText(playerList, selectedRow, 1)
                 triggerServerEvent("adminFixPlayer", resourceRoot, playerName)
+            end
+        end, false)
+
+        local invulnBtn = DGS:dgsCreateButton(width / 2 + 5, height - 240, (width - 30) / 2, 30, "Toggle Invulnerable", false, playerTab)
+        addEventHandler("onDgsMouseClickUp", invulnBtn, function()
+            local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
+            if selectedRow ~= -1 then
+                local playerName = DGS:dgsGridListGetItemText(playerList, selectedRow, 1)
+                local targetPlayer = getPlayerFromName(playerName)
+                if targetPlayer then
+                    triggerServerEvent("adminTogglePlayerInvulnerable", resourceRoot, targetPlayer, not isPlayerInvulnerable(targetPlayer))
+                end
             end
         end, false)
 

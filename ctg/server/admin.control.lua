@@ -4,6 +4,7 @@ addEvent("fromClientSetPlayerScore", true)
 addEvent("fromClientSetPlayerRank", true)
 addEvent("savePropsFromServer", true)
 addEvent("adminSetGoldStealMode", true)
+addEvent("adminTogglePlayerInvulnerable", true)
 
 -- handler for money. first parameter is the player nick, second is the money
 addEventHandler("fromClientSetPlayerMoney", getRootElement(),
@@ -300,6 +301,22 @@ addEventHandler("adminSetGoldStealMode", resourceRoot,
                 clearGoldCarrierCooldown()
             end
             outputChatBox("#FFD700[CTG] #FFFFFFGold stealing mode changed to: " .. getGoldStealModeLabel(targetMode), root, 255, 255, 255, true)
+        end
+    end
+)
+
+addEventHandler("adminTogglePlayerInvulnerable", resourceRoot,
+    function(targetPlayer, enabled)
+        if not isElement(targetPlayer) or getElementType(targetPlayer) ~= "player" then
+            outputChatBox("#FF4444[CTG] #FFFFFFInvalid target player.", client, 255, 255, 255, true)
+            return
+        end
+
+        enabled = (enabled == true)
+        if setPlayerInvulnerable(targetPlayer, enabled) then
+            local stateText = enabled and "ENABLED" or "DISABLED"
+            local targetName = getPlayerName(targetPlayer)
+            outputChatBox("#FFD700[CTG] #FFFFFFInvulnerable mode " .. stateText .. " for " .. targetName .. ".", root, 255, 255, 255, true)
         end
     end
 )

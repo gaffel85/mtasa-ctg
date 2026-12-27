@@ -66,7 +66,9 @@ addEventHandler("onRespawnOnDamageRelease", resourceRoot, function()
     local vehicle = getPedOccupiedVehicle(client)
     if vehicle then
         setElementFrozen(vehicle, false)
-        setVehicleDamageProof(vehicle, false)
+        if not isPlayerInvulnerable(client) then
+            setVehicleDamageProof(vehicle, false)
+        end
         
         local vel = storedVelocity[client]
         if vel then

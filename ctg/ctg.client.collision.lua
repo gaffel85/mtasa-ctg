@@ -1,5 +1,9 @@
 local function syncVehicleHealthToPed()
 	if isPedDead(localPlayer) then return end
+	if isPlayerInvulnerable(localPlayer) then
+		setElementHealth(localPlayer, 100)
+		return
+	end
 	local vehicle = getPedOccupiedVehicle(localPlayer)
 	if not vehicle then return end
 	
@@ -11,9 +15,19 @@ end
 addEventHandler ( "onClientVehicleDamage", root, function ( attacker, weapon, loss )
 	if ( getVehicleOccupant ( source ) ~= localPlayer ) then
 		return
-	end	
+	end
+	if isPlayerInvulnerable(localPlayer) then
+		cancelEvent()
+		return
+	end
 	syncVehicleHealthToPed()
 end )
+
+addEventHandler("onClientPlayerDamage", localPlayer, function()
+	if isPlayerInvulnerable(localPlayer) then
+		cancelEvent()
+	end
+end)
 
 setTimer(syncVehicleHealthToPed, 500, 0)
 
@@ -64,7 +78,7 @@ function paralyzeAndRepairCar(vehicle, isManual)
 		triggerServerEvent("repairCar", resourceRoot, localPlayer)
 		setTimer(function()
 			toggleAllControls(true, true, true)
-            if vehicle and isElement(vehicle) then
+            if vehicle and isElement(vehicle) and not isPlayerInvulnerable(localPlayer) then
 			    setVehicleDamageProof(vehicle, false)
             end
 			isRespawning = false
