@@ -204,3 +204,23 @@ During `startPostDeliveryTransition` (the black-screen round setup in `ctg/serve
    - `50%` player alternates receiving a head start every other new round.
    - If no saved location satisfies `< 0.75 * totalDist`, the player falls back to the normal starting point.
 6. Verify edge cases: player quit/rejoin resets to `0%`, mid-round join during transition spawns at shared `spawnPos`, vehicle-less player spawns into a new vehicle at the head start location, and `restart ctg` cleans up state and UI.
+
+## Post-Implementation Updates
+
+The following changes were applied after initial implementation based on in-game testing:
+
+1. **Removed authorization restriction on `adminSetPlayerHeadStart`** (`ctg/server/admin.control.lua`)
+   - Removed the `isAuthorizedAdmin(client)` check so any player can set head start percentages (matching `adminTogglePlayerInvulnerable`).
+2. **Prevented keybinds from firing while typing in Admin Panel edit boxes** (`ctg/client/admin_dgs.lua`)
+   - Added `onDgsFocus` / `onDgsBlur` listeners on `adminWindow` that toggle `guiSetInputEnabled(true/false)` for `dgs-dxedit` elements, plus cleanup in `closeAdminWindow()` and `onClientResourceStop`.
+   - Previously, typing digits like `5` in `Head Start %` triggered debug keybinds.
+3. **Removed victory sequence debug keybinds** (`ctg/client/victory.client.lua`)
+   - Removed the temporary `5`–`9` `bindKey` loop that triggered `requestVictorySequence`.
+4. **Added `[HEADSTART]` server debug logging** (`ctg/server/head_start_manager.lua`, `ctg/server/round_transition.manager.lua`)
+   - Logged percentage updates, accumulator transitions (`consumePlayerHeadStartForRound`), candidate filtering counts (`invalid`, `outsideT`, `tooClose`, `tooFar`, `corridor`, `other`), selected location ratios, and fallback events via `outputDebugString`.
+5. **Added minimum gold distance ratio** (`ctg/ctg.server.properties.lua`, `ctg/server/head_start_manager.lua`)
+   - Added `headStartMinGoldDistanceRatio = 0.50` so qualifying locations must satisfy `0.50 * totalDist <= distToGold < 0.75 * totalDist` (between 25% and 50% of the way to the Gold Bar), preventing players from spawning right next to the Gold Bar.
+6. **Added global Head Start Gold Distance % range and Steal Shield Duration to Admin GUI** (`ctg/client/admin_dgs.lua`, `ctg/server/admin.control.lua`)
+   - **Players tab:** Added `HS Gold Dist %:` with **Min** (`50`) and **Max** (`75`) edit boxes and a `Set Global Dist %` button, calling `adminSetHeadStartDistanceRange` (no auth check; updates `consts.headStartMinGoldDistanceRatio` and `consts.headStartMaxGoldDistanceRatio` via `updateProps`). Shrank `playerList` height to `height - 380` and shifted rows up by 40px.
+   - **Gold tab:** Added `Steal Shield Duration (s):` (defaults to `5`, from `consts.tillbakaKakatime / 1000`) and a `Set Shield Time` button, calling `adminSetStealShieldSeconds` (no auth check; clamps `[0, 60]`s and updates `consts.tillbakaKakatime` in ms via `updateProps`).
+   - Added `updatePropsFieldsUI()` synced via `onClientElementDataChange` on `resourceRoot` (`"props"`), skipping overwrite while an edit box is focused.

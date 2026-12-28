@@ -8,6 +8,7 @@ addEvent("adminTogglePlayerInvulnerable", true)
 addEvent("adminSetPlayerHeadStart", true)
 addEvent("adminSetHeadStartDistanceRange", true)
 addEvent("adminSetStealShieldSeconds", true)
+addEvent("adminSetHandicapMinPercentages", true)
 
 -- handler for money. first parameter is the player nick, second is the money
 addEventHandler("fromClientSetPlayerMoney", getRootElement(),
@@ -380,5 +381,24 @@ addEventHandler("adminSetStealShieldSeconds", resourceRoot,
         updateProps("consts.tillbakaKakatime", ms)
         outputDebugString(string.format("[CTG] Steal gold shield duration set to %.2fs (%dms)", ms / 1000, ms))
         outputChatBox("#FFD700[CTG] #FFFFFFSteal gold shield duration set to " .. string.format("%.2g", ms / 1000) .. "s.", root, 255, 255, 255, true)
+    end
+)
+
+addEventHandler("adminSetHandicapMinPercentages", resourceRoot,
+    function(scoreMinPercent, totalMinPercent)
+        local scoreMinP = tonumber(scoreMinPercent)
+        local totalMinP = tonumber(totalMinPercent)
+        if scoreMinP == nil or totalMinP == nil or scoreMinP ~= scoreMinP or totalMinP ~= totalMinP then
+            outputChatBox("#FF4444[CTG] #FFFFFFInvalid handicap min speed percentages.", client, 255, 255, 255, true)
+            return
+        end
+
+        scoreMinP = math.max(1, math.min(100, math.floor(scoreMinP + 0.5)))
+        totalMinP = math.max(1, math.min(100, math.floor(totalMinP + 0.5)))
+
+        updateProps("consts.handicapHandlingMinPercentage", scoreMinP / 100)
+        updateProps("consts.handicapTotalMinPercentage", totalMinP / 100)
+        outputDebugString(string.format("[CTG] Handicap min speed set to score=%d%%, total=%d%%", scoreMinP, totalMinP))
+        outputChatBox("#FFD700[CTG] #FFFFFFHandicap min speed set to Score: " .. scoreMinP .. "%, Total: " .. totalMinP .. "%.", root, 255, 255, 255, true)
     end
 )

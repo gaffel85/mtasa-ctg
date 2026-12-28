@@ -7,6 +7,8 @@ local headStartEdit = nil
 local hsMinDistEdit = nil
 local hsMaxDistEdit = nil
 local stealShieldEdit = nil
+local handicapScoreMinEdit = nil
+local handicapTotalMinEdit = nil
 local momentumRows = {}
 local stealModeLabel = nil
 local stealModeToggleBtn = nil
@@ -135,6 +137,14 @@ local function updatePropsFieldsUI()
         local sec = (consts.tillbakaKakatime or 5000) / 1000
         DGS:dgsSetText(stealShieldEdit, string.format("%.2g", sec))
     end
+    if isElement(handicapScoreMinEdit) and DGS:dgsGetFocused() ~= handicapScoreMinEdit then
+        local scoreMinPct = math.floor(((consts.handicapHandlingMinPercentage or 0.8) * 100) + 0.5)
+        DGS:dgsSetText(handicapScoreMinEdit, tostring(scoreMinPct))
+    end
+    if isElement(handicapTotalMinEdit) and DGS:dgsGetFocused() ~= handicapTotalMinEdit then
+        local totalMinPct = math.floor(((consts.handicapTotalMinPercentage or 0.7) * 100) + 0.5)
+        DGS:dgsSetText(handicapTotalMinEdit, tostring(totalMinPct))
+    end
 end
 
 addEventHandler("onClientElementDataChange", resourceRoot, function(dataName)
@@ -201,6 +211,8 @@ local function closeAdminWindow()
     hsMinDistEdit = nil
     hsMaxDistEdit = nil
     stealShieldEdit = nil
+    handicapScoreMinEdit = nil
+    handicapTotalMinEdit = nil
 end
 
 local function toggleAdminWindow()
@@ -370,6 +382,24 @@ local function toggleAdminWindow()
         addEventHandler("onDgsMouseClickUp", saveStateBtn, function() triggerServerEvent("saveGameState", resourceRoot) end, false)
         addEventHandler("onDgsMouseClickUp", loadStateBtn, function() triggerServerEvent("loadGameState", resourceRoot) end, false)
 
+        DGS:dgsCreateLabel(10, 100, 190, 30, "Handicap Min Speed %:", false, gameStateTab)
+        DGS:dgsCreateLabel(10, 135, 50, 30, "Score:", false, gameStateTab)
+        handicapScoreMinEdit = DGS:dgsCreateEdit(60, 135, 65, 30, "80", false, gameStateTab)
+        DGS:dgsCreateLabel(140, 135, 50, 30, "Total:", false, gameStateTab)
+        handicapTotalMinEdit = DGS:dgsCreateEdit(190, 135, 65, 30, "70", false, gameStateTab)
+        local setHandicapBtn = DGS:dgsCreateButton(270, 135, width - 280, 30, "Set Handicap %", false, gameStateTab)
+        DGS:dgsCreateLabel(10, 170, width - 20, 22, "1-100% (lower = stronger slowdown)", false, gameStateTab)
+        addEventHandler("onDgsMouseClickUp", setHandicapBtn, function()
+            local scoreVal = tonumber(DGS:dgsGetText(handicapScoreMinEdit))
+            local totalVal = tonumber(DGS:dgsGetText(handicapTotalMinEdit))
+            if scoreVal ~= nil and totalVal ~= nil then
+                triggerServerEvent("adminSetHandicapMinPercentages", resourceRoot, scoreVal, totalVal)
+            else
+                outputChatBox("Enter valid numeric handicap min speed percentages (1-100).", 255, 0, 0)
+            end
+        end, false)
+        updatePropsFieldsUI()
+
         local tempPowerTab = DGS:dgsCreateTab("Temp Powers", tabPanel)
         DGS:dgsCreateLabel(10, 10, width - 20, 30, "Power Quotas (Used for steering randomness):", false, tempPowerTab)
         powerListPane = DGS:dgsCreateScrollPane(10, 40, width - 20, height - 180, false, tempPowerTab)
@@ -387,14 +417,16 @@ local function toggleAdminWindow()
         local saveBtn = DGS:dgsCreateButton(10, height - 40, (width - 30) / 2, 30, "Save Props", false, adminWindow)
         local closeBtn = DGS:dgsCreateButton(width / 2 + 5, height - 40, (width - 30) / 2, 30, "Close", false, adminWindow)
         addEventHandler("onDgsMouseClickUp", saveBtn, function()
-            if localConsts and localConsts.momentum then
+            local latestProps = getElementData(resourceRoot, "props") or localConsts
+            if latestProps and latestProps.momentum then
                 for _, row in ipairs(momentumRows) do
                     local valStr = DGS:dgsGetText(row.edit)
                     local valNum = tonumber(valStr)
-                    if valNum then localConsts.momentum[row.key] = valNum end
+                    if valNum then latestProps.momentum[row.key] = valNum end
                 end
             end
-            triggerServerEvent("savePropsFromServer", resourceRoot, localConsts)
+            localConsts = latestProps
+            triggerServerEvent("savePropsFromServer", resourceRoot, latestProps)
             outputChatBox("Properties saved and synced to server.", 0, 255, 0)
         end, false)
         addEventHandler("onDgsMouseClickUp", closeBtn, closeAdminWindow, false)
