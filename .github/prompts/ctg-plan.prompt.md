@@ -11,7 +11,7 @@ When this command is invoked, strictly follow these steps:
 1. **Check for Task ID:** If the user has NOT provided a specific `<task-id>`, immediately stop and respond with:
 > I'll help you create a detailed implementation plan.
 >
-> Please provide the `<task-id>` (e.g., `ctg-0001`) so I can locate your task directory.
+> Please provide the `<task-id>` (e.g., `ctg-0004-special-head-start`) so I can locate your task directory.
 
 2. **If `<task-id>` is provided:**
    - Read the task description file at: `docs/tasks/<task-id>/story.md`
@@ -124,8 +124,9 @@ Once the approach is chosen (either autonomously because one option is clearly b
 - [ ] Edge cases verified: player quit/rejoin, vehicle respawn/destruction, gold carrier change, and resource restart leave no orphaned timers, UI elements, or blips.
 ```
 
-### Step 4: Review and Refine
-Present the appended plan location and ask:
+### Step 4: Output / Review and Refine
+- **When running inside the automated workflow (as a subagent):** Return `STATUS: PLAN_READY`, the path `docs/tasks/<task-id>/story.md`, and a concise summary of the plan so the workflow can immediately proceed to the **Implement** phase without pausing. (Only return `STATUS: NEEDS_INPUT` if there is a gameplay-affecting question or genuine technical tie you cannot resolve on your own.)
+- **When running standalone:** Present the appended plan location and ask:
 
 > I've appended the plan to: `docs/tasks/<task-id>/story.md`
 >

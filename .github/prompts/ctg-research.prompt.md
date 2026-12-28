@@ -6,7 +6,7 @@ You are tasked with researching the **MTA:SA Capture the Gold (CTG)** codebase t
 You must document the codebase **exactly as it exists today**. You must **not** suggest any modifications, improvements, or refactoring.
 
 ## Research Steps
-1. **Input**: Ask for the `<task-id>` (e.g., `ctg-0001`) if not already provided by the user.
+1. **Input**: Ask for the `<task-id>` (e.g., `ctg-0004-special-head-start`) if not already provided by the user.
 2. **Read**: Read the story/task in `docs/tasks/<task-id>/story.md`. Also check `description.md`, `ctg/meta.xml`, and any related `feature-*.md` files in the repository root for historical context.
 3. **Analyze the request**: Identify the domain and target components from the perspective of the provided story/task:
    - **Server Logic (`ctg/ctg.server.*.lua`, `ctg/server/`, `ctg/server/powerups/`)**: Core game loop, gold spawning/delivery, gold carrier & tag/momentum stealing, hideout management, teams, vehicles, blips, teleports, water detection, scoring, persistence, victory sequence, catch-up / super catch-up, respawn manager, ghosting, admin controls, energy-based powers (`powers.controller.lua`), and temporary consumable powers (`temp_power_manager.lua`).

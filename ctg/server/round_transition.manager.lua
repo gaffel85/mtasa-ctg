@@ -276,7 +276,18 @@ function startPostDeliveryTransition(oldHideoutEdl)
 
             for _, player in ipairs(getElementsByType("player")) do
                 if isElement(player) then
-                    placeAndLockPlayer(player, sx, sy, sz, rz, initialGhostSeconds, true)
+                    local px, py, pz, prz = sx, sy, sz, rz
+                    if consumePlayerHeadStartForRound and consumePlayerHeadStartForRound(player) then
+                        local hsLoc = findHeadStartLocation and findHeadStartLocation(sx, sy, sz, gx, gy, gz)
+                        if hsLoc then
+                            px, py, pz = hsLoc.x, hsLoc.y, hsLoc.z
+                            prz = computeHeadingToTarget(px, py, gx, gy)
+                            outputDebugString(string.format("[HEADSTART] Placing %s at head start (%.1f,%.1f,%.1f) rz=%.1f", getPlayerName(player), px, py, pz, prz))
+                        else
+                            outputDebugString(string.format("[HEADSTART] %s eligible but no location found; falling back to start (%.1f,%.1f,%.1f)", getPlayerName(player), sx, sy, sz))
+                        end
+                    end
+                    placeAndLockPlayer(player, px, py, pz, prz, initialGhostSeconds, true)
                 end
             end
 

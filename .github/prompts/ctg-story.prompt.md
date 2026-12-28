@@ -29,9 +29,11 @@ If the user's description is brief or ambiguous, ask 2–4 concise, targeted que
 If the user's description is already clear and complete, skip directly to Step 2.
 
 ### Step 2: Determine the Task ID
-1. Inspect `docs/tasks/` (if it exists) to find existing task directories matching `ctg-XXXX` (e.g., `ctg-0001`, `ctg-0002`).
-2. Select the next sequential zero-padded 4-digit ID (e.g., `ctg-0001` if none exist, or `ctg-0002` after `ctg-0001`), unless the user explicitly specified a custom `<task-id>`.
-3. Verify that `docs/tasks/<task-id>/` does not already exist.
+1. Inspect `docs/tasks/` (if it exists) to find existing task directories matching `ctg-XXXX` or `ctg-XXXX-*` (e.g., `ctg-0001`, `ctg-0004-special-head-start`).
+2. Extract the 4-digit numeric prefix from each match and select the next sequential zero-padded 4-digit ID (e.g., `0001` if none exist, or `0005` after `0004`).
+3. Append a short, descriptive lowercase kebab-case slug derived from the task title/description (typically 2–4 words, using ASCII `a-z0-9` separated by single hyphens `-`, no leading/trailing hyphens), producing `<task-id>` in the format `ctg-XXXX-<short-kebab-slug>` (e.g., `ctg-0004-special-head-start`).
+4. If the user explicitly specified a custom `<task-id>`, use it as provided.
+5. Verify that no directory in `docs/tasks/` already uses the exact `<task-id>` or the same `ctg-XXXX` numeric prefix.
 
 ### Step 3: Create `docs/tasks/<task-id>/story.md`
 Create the directory and file `docs/tasks/<task-id>/story.md` using the following structure:

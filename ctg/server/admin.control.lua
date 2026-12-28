@@ -5,6 +5,9 @@ addEvent("fromClientSetPlayerRank", true)
 addEvent("savePropsFromServer", true)
 addEvent("adminSetGoldStealMode", true)
 addEvent("adminTogglePlayerInvulnerable", true)
+addEvent("adminSetPlayerHeadStart", true)
+addEvent("adminSetHeadStartDistanceRange", true)
+addEvent("adminSetStealShieldSeconds", true)
 
 -- handler for money. first parameter is the player nick, second is the money
 addEventHandler("fromClientSetPlayerMoney", getRootElement(),
@@ -318,5 +321,64 @@ addEventHandler("adminTogglePlayerInvulnerable", resourceRoot,
             local targetName = getPlayerName(targetPlayer)
             outputChatBox("#FFD700[CTG] #FFFFFFInvulnerable mode " .. stateText .. " for " .. targetName .. ".", root, 255, 255, 255, true)
         end
+    end
+)
+
+addEventHandler("adminSetPlayerHeadStart", resourceRoot,
+    function(targetPlayer, percent)
+        if not isElement(targetPlayer) or getElementType(targetPlayer) ~= "player" then
+            outputChatBox("#FF4444[CTG] #FFFFFFInvalid target player.", client, 255, 255, 255, true)
+            return
+        end
+
+        if tonumber(percent) == nil then
+            outputChatBox("#FF4444[CTG] #FFFFFFInvalid head start percentage.", client, 255, 255, 255, true)
+            return
+        end
+
+        local ok, applied = setPlayerHeadStartPercent(targetPlayer, percent)
+        if ok then
+            local targetName = getPlayerName(targetPlayer)
+            outputChatBox("#FFD700[CTG] #FFFFFFHead start for " .. targetName .. " set to " .. tostring(applied) .. "%.", root, 255, 255, 255, true)
+        end
+    end
+)
+
+addEventHandler("adminSetHeadStartDistanceRange", resourceRoot,
+    function(minPercent, maxPercent)
+        local minP = tonumber(minPercent)
+        local maxP = tonumber(maxPercent)
+        if minP == nil or maxP == nil or minP ~= minP or maxP ~= maxP then
+            outputChatBox("#FF4444[CTG] #FFFFFFInvalid head start distance percentages.", client, 255, 255, 255, true)
+            return
+        end
+
+        minP = math.max(0, math.min(100, math.floor(minP + 0.5)))
+        maxP = math.max(0, math.min(100, math.floor(maxP + 0.5)))
+        if minP > maxP then
+            outputChatBox("#FF4444[CTG] #FFFFFFMin distance % cannot be greater than Max distance %.", client, 255, 255, 255, true)
+            return
+        end
+
+        updateProps("consts.headStartMinGoldDistanceRatio", minP / 100)
+        updateProps("consts.headStartMaxGoldDistanceRatio", maxP / 100)
+        outputDebugString(string.format("[HEADSTART] Global gold distance range set to %d%% - %d%%", minP, maxP))
+        outputChatBox("#FFD700[CTG] #FFFFFFHead start gold distance range set to " .. minP .. "% - " .. maxP .. "%.", root, 255, 255, 255, true)
+    end
+)
+
+addEventHandler("adminSetStealShieldSeconds", resourceRoot,
+    function(seconds)
+        local s = tonumber(seconds)
+        if s == nil or s ~= s then
+            outputChatBox("#FF4444[CTG] #FFFFFFInvalid steal shield duration.", client, 255, 255, 255, true)
+            return
+        end
+
+        s = math.max(0, math.min(60, s))
+        local ms = math.floor(s * 1000 + 0.5)
+        updateProps("consts.tillbakaKakatime", ms)
+        outputDebugString(string.format("[CTG] Steal gold shield duration set to %.2fs (%dms)", ms / 1000, ms))
+        outputChatBox("#FFD700[CTG] #FFFFFFSteal gold shield duration set to " .. string.format("%.2g", ms / 1000) .. "s.", root, 255, 255, 255, true)
     end
 )

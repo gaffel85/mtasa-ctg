@@ -5,8 +5,8 @@ description: >-
   using isolated subagents for each phase: (1) Create Story (skipped if a task-id
   is already provided), (2) Research, (3) Plan, and (4) Implement. Subagents
   communicate through docs/tasks/<task-id>/*.md to keep context small, advancing
-  automatically between phases and pausing only when user input or plan approval
-  is needed.
+  automatically between phases and pausing only when user input is needed (e.g.,
+  clarifying questions or unresolved decisions).
 ---
 
 # CTG Feature Development Workflow (Subagent Orchestrated)
@@ -29,7 +29,7 @@ Do **not** read large parts of the codebase, write `research.md`, draft plans, o
 ## Step 0: Determine the Starting Phase
 
 Inspect the user's request:
-- **Existing `<task-id>` provided** (e.g., `ctg-0001`, and `docs/tasks/<task-id>/story.md` exists):
+- **Existing `<task-id>` provided** (e.g., `ctg-0004-special-head-start`, or a legacy ID like `ctg-0001`, and `docs/tasks/<task-id>/story.md` exists; if only the `ctg-XXXX` prefix is given, match the existing `docs/tasks/ctg-XXXX*` folder):
   - Skip Phase 1 and immediately launch **Phase 2 (Research)**.
 - **Feature/task description provided without a `<task-id>`**:
   - Launch **Phase 1 (Story Creation)** and pass the user's description verbatim.
@@ -45,7 +45,7 @@ Inspect the user's request:
    - `Role`: `"CTG Story Creator"`
    - `Prompt`: Instruct it to read `.github/prompts/ctg-story.prompt.md` and execute it using the user's description (included verbatim). Tell it:
      - If critical details are missing, return ONLY the 2–4 clarifying questions (do not create `story.md` yet).
-     - Otherwise, create `docs/tasks/<task-id>/story.md` and return: `STATUS: DONE`, the `<task-id>`, the file path, and a 2–3 line summary.
+     - Otherwise, create `docs/tasks/<task-id>/story.md` using the `ctg-XXXX-<short-kebab-slug>` naming format (e.g., `ctg-0004-special-head-start`) and return: `STATUS: DONE`, the `<task-id>`, the file path, and a 2–3 line summary.
 2. **If the subagent returns clarifying questions:**
    - Relay the questions to the user and wait for their reply.
    - Resume **that same subagent** via `send_message` with the user's answers so it can finish creating `story.md`.
@@ -80,9 +80,9 @@ Inspect the user's request:
 2. **If the Planner returns `STATUS: NEEDS_INPUT`:**
    - Present its gameplay questions / unresolved options to the user and wait for their reply.
    - Forward the user's reply to **that same Planner subagent** via `send_message` so it appends `## Implementation Plan` to `docs/tasks/<task-id>/story.md` and returns `STATUS: PLAN_READY`.
-3. **Pause for plan approval (`STATUS: PLAN_READY`):**
-   - Present a link to `docs/tasks/<task-id>/story.md` and a concise summary of the plan, and ask the user to approve before implementing (or request revisions — if revisions are requested, send them to the same Planner subagent via `send_message`).
-4. **Once the user approves the plan**, immediately launch **Phase 4 (Implement)**.
+3. **Automatic transition when `STATUS: PLAN_READY`:**
+   - **Do NOT pause to ask the user for plan approval or confirmation after `## Implementation Plan` is appended.**
+   - Briefly present a link to `docs/tasks/<task-id>/story.md` and a concise summary of the plan, then **immediately launch Phase 4 (Implement) in the same turn**.
 
 ---
 
@@ -105,5 +105,5 @@ Inspect the user's request:
 
 - **Strict context isolation:** Always use a new subagent per phase (`Story`, `Research`, `Plan`, `Implement`). Reuse an existing phase's subagent via `send_message` only when answering that phase's own questions or revision requests.
 - **Files are the handoff:** Never copy-paste full `story.md` or `research.md` contents into subagent prompts — pass `<task-id>` and the file paths so each subagent reads them directly.
-- **Auto-advance where no decision is needed:** Move automatically from **Story → Research → Plan** without stopping. Only pause when a subagent actually needs user clarification, option selection, or final plan approval before implementing.
+- **Auto-advance where no decision is needed:** Move automatically from **Story → Research → Plan → Implement** without stopping. Only pause when a subagent actually needs user clarification, option selection, or encounters a blocker it cannot resolve on its own.
 - **Show progress clearly:** Always indicate the current phase to the user (e.g., `[Phase 2/4: Research]`).

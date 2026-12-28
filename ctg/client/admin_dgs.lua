@@ -3,6 +3,10 @@ local DGS = exports.dgs
 local adminWindow = nil
 local playerList = nil
 local destCombo = nil
+local headStartEdit = nil
+local hsMinDistEdit = nil
+local hsMaxDistEdit = nil
+local stealShieldEdit = nil
 local momentumRows = {}
 local stealModeLabel = nil
 local stealModeToggleBtn = nil
@@ -95,6 +99,8 @@ local function updatePlayerList()
         local invuln = isPlayerInvulnerable(player)
         DGS:dgsGridListSetItemText(playerList, row, 3, invuln and "Yes" or "No")
         DGS:dgsGridListSetItemColor(playerList, row, 3, invuln and tocolor(0, 255, 0) or tocolor(255, 0, 0))
+        local headStartPct = getPlayerHeadStartPercent(player)
+        DGS:dgsGridListSetItemText(playerList, row, 4, tostring(headStartPct) .. "%")
         if destCombo then DGS:dgsComboBoxAddItem(destCombo, playerName) end
     end
 end
@@ -112,14 +118,35 @@ local function updateStealModeUI()
     end
 end
 
+local function updatePropsFieldsUI()
+    local props = getElementData(resourceRoot, "props")
+    local consts = props and props.consts
+    if not consts then return end
+
+    if isElement(hsMinDistEdit) and DGS:dgsGetFocused() ~= hsMinDistEdit then
+        local minPct = math.floor(((consts.headStartMinGoldDistanceRatio or 0.50) * 100) + 0.5)
+        DGS:dgsSetText(hsMinDistEdit, tostring(minPct))
+    end
+    if isElement(hsMaxDistEdit) and DGS:dgsGetFocused() ~= hsMaxDistEdit then
+        local maxPct = math.floor(((consts.headStartMaxGoldDistanceRatio or 0.75) * 100) + 0.5)
+        DGS:dgsSetText(hsMaxDistEdit, tostring(maxPct))
+    end
+    if isElement(stealShieldEdit) and DGS:dgsGetFocused() ~= stealShieldEdit then
+        local sec = (consts.tillbakaKakatime or 5000) / 1000
+        DGS:dgsSetText(stealShieldEdit, string.format("%.2g", sec))
+    end
+end
+
 addEventHandler("onClientElementDataChange", resourceRoot, function(dataName)
     if dataName == getGoldStealModeDataKey() then
         updateStealModeUI()
+    elseif dataName == "props" and isElement(adminWindow) then
+        updatePropsFieldsUI()
     end
 end)
 
 addEventHandler("onClientElementDataChange", root, function(dataName)
-    if isElement(adminWindow) and (dataName == getPlayerInvulnerableDataKey() or dataName == "hasSuperCatchup") then
+    if isElement(adminWindow) and (dataName == getPlayerInvulnerableDataKey() or dataName == "hasSuperCatchup" or dataName == getPlayerHeadStartDataKey()) then
         updatePlayerList()
     end
 end)
@@ -160,29 +187,50 @@ local function refreshMomentumTab(tab)
     end
 end
 
+local function closeAdminWindow()
+    if not adminWindow then return end
+    DGS:dgsCloseWindow(adminWindow)
+    adminWindow = nil
+    showCursor(false)
+    guiSetInputEnabled(false)
+    powerListPane = nil
+    powerRows = {}
+    stealModeLabel = nil
+    stealModeToggleBtn = nil
+    headStartEdit = nil
+    hsMinDistEdit = nil
+    hsMaxDistEdit = nil
+    stealShieldEdit = nil
+end
+
 local function toggleAdminWindow()
     if adminWindow then
-        DGS:dgsCloseWindow(adminWindow)
-        adminWindow = nil
-        showCursor(false)
-        powerListPane = nil
-        powerRows = {}
-        stealModeLabel = nil
-        stealModeToggleBtn = nil
+        closeAdminWindow()
     else
         local screenW, screenH = guiGetScreenSize()
         local width, height = 500, 700
         adminWindow = DGS:dgsCreateWindow((screenW - width) / 2, (screenH - height) / 2, width, height, "Admin Panel", false)
         DGS:dgsWindowSetCloseButtonEnabled(adminWindow, false)
+        addEventHandler("onDgsFocus", adminWindow, function()
+            if DGS:dgsGetType(source) == "dgs-dxedit" then
+                guiSetInputEnabled(true)
+            end
+        end, true)
+        addEventHandler("onDgsBlur", adminWindow, function()
+            if DGS:dgsGetType(source) == "dgs-dxedit" then
+                guiSetInputEnabled(false)
+            end
+        end, true)
         local tabPanel = DGS:dgsCreateTabPanel(0, 0, width, height - 80, false, adminWindow)
         
         local playerTab = DGS:dgsCreateTab("Players", tabPanel)
-        playerList = DGS:dgsCreateGridList(10, 10, width - 20, height - 300, false, playerTab)
-        DGS:dgsGridListAddColumn(playerList, "Player", 0.5)
-        DGS:dgsGridListAddColumn(playerList, "Power", 0.2)
-        DGS:dgsGridListAddColumn(playerList, "Invuln", 0.2)
+        playerList = DGS:dgsCreateGridList(10, 10, width - 20, height - 380, false, playerTab)
+        DGS:dgsGridListAddColumn(playerList, "Player", 0.42)
+        DGS:dgsGridListAddColumn(playerList, "Power", 0.18)
+        DGS:dgsGridListAddColumn(playerList, "Invuln", 0.18)
+        DGS:dgsGridListAddColumn(playerList, "Head Start", 0.22)
         
-        local grantBtn = DGS:dgsCreateButton(10, height - 280, (width - 30) / 2, 30, "Toggle Super Catchup", false, playerTab)
+        local grantBtn = DGS:dgsCreateButton(10, height - 360, (width - 30) / 2, 30, "Toggle Super Catchup", false, playerTab)
         addEventHandler("onDgsMouseClickUp", grantBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -196,8 +244,8 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local scoreEdit = DGS:dgsCreateEdit(width / 2 + 5, height - 280, 60, 30, "0", false, playerTab)
-        local setScoreBtn = DGS:dgsCreateButton(width / 2 + 70, height - 280, width / 2 - 80, 30, "Set Score", false, playerTab)
+        local scoreEdit = DGS:dgsCreateEdit(width / 2 + 5, height - 360, 60, 30, "0", false, playerTab)
+        local setScoreBtn = DGS:dgsCreateButton(width / 2 + 70, height - 360, width / 2 - 80, 30, "Set Score", false, playerTab)
         addEventHandler("onDgsMouseClickUp", setScoreBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -207,7 +255,7 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local fixBtn = DGS:dgsCreateButton(10, height - 240, (width - 30) / 2, 30, "Fix & Respawn Player", false, playerTab)
+        local fixBtn = DGS:dgsCreateButton(10, height - 320, (width - 30) / 2, 30, "Fix & Respawn Player", false, playerTab)
         addEventHandler("onDgsMouseClickUp", fixBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -216,7 +264,7 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local invulnBtn = DGS:dgsCreateButton(width / 2 + 5, height - 240, (width - 30) / 2, 30, "Toggle Invulnerable", false, playerTab)
+        local invulnBtn = DGS:dgsCreateButton(width / 2 + 5, height - 320, (width - 30) / 2, 30, "Toggle Invulnerable", false, playerTab)
         addEventHandler("onDgsMouseClickUp", invulnBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -228,9 +276,9 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        DGS:dgsCreateLabel(10, height - 200, 100, 30, "Teleport to:", false, playerTab)
-        destCombo = DGS:dgsCreateComboBox(110, height - 205, width - 120, 30, "Select Player", false, playerTab)
-        local teleportBtn = DGS:dgsCreateButton(10, height - 165, width - 20, 30, "Teleport Selected to Destination", false, playerTab)
+        DGS:dgsCreateLabel(10, height - 280, 100, 30, "Teleport to:", false, playerTab)
+        destCombo = DGS:dgsCreateComboBox(110, height - 285, width - 120, 30, "Select Player", false, playerTab)
+        local teleportBtn = DGS:dgsCreateButton(10, height - 245, width - 20, 30, "Teleport Selected to Destination", false, playerTab)
         addEventHandler("onDgsMouseClickUp", teleportBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             local destItem = DGS:dgsComboBoxGetSelectedItem(destCombo)
@@ -240,6 +288,48 @@ local function toggleAdminWindow()
                 triggerServerEvent("adminTeleportPlayerToPlayer", resourceRoot, targetName, destName)
             else
                 outputChatBox("Select both a target player and a destination player.", 255, 0, 0)
+            end
+        end, false)
+
+        DGS:dgsCreateLabel(10, height - 205, 110, 30, "Head Start %:", false, playerTab)
+        headStartEdit = DGS:dgsCreateEdit(120, height - 205, 80, 30, "0", false, playerTab)
+        local setHeadStartBtn = DGS:dgsCreateButton(210, height - 205, width - 220, 30, "Set Head Start %", false, playerTab)
+        addEventHandler("onDgsMouseClickUp", setHeadStartBtn, function()
+            local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
+            if selectedRow ~= -1 then
+                local playerName = DGS:dgsGridListGetItemText(playerList, selectedRow, 1)
+                local targetPlayer = getPlayerFromName(playerName)
+                local val = tonumber(DGS:dgsGetText(headStartEdit))
+                if targetPlayer and val ~= nil then
+                    triggerServerEvent("adminSetPlayerHeadStart", resourceRoot, targetPlayer, val)
+                else
+                    outputChatBox("Enter a valid numeric head start percentage (0-100).", 255, 0, 0)
+                end
+            end
+        end, false)
+
+        DGS:dgsCreateLabel(10, height - 165, 130, 30, "HS Gold Dist %:", false, playerTab)
+        hsMinDistEdit = DGS:dgsCreateEdit(140, height - 165, 55, 30, "50", false, playerTab)
+        DGS:dgsCreateLabel(200, height - 165, 15, 30, "-", false, playerTab)
+        hsMaxDistEdit = DGS:dgsCreateEdit(215, height - 165, 55, 30, "75", false, playerTab)
+        local setHsDistBtn = DGS:dgsCreateButton(280, height - 165, width - 290, 30, "Set Global Dist %", false, playerTab)
+        addEventHandler("onDgsMouseClickUp", setHsDistBtn, function()
+            local minVal = tonumber(DGS:dgsGetText(hsMinDistEdit))
+            local maxVal = tonumber(DGS:dgsGetText(hsMaxDistEdit))
+            if minVal ~= nil and maxVal ~= nil then
+                triggerServerEvent("adminSetHeadStartDistanceRange", resourceRoot, minVal, maxVal)
+            else
+                outputChatBox("Enter valid numeric min and max distance percentages (0-100).", 255, 0, 0)
+            end
+        end, false)
+
+        addEventHandler("onDgsGridListSelect", playerList, function(newRow)
+            if newRow ~= -1 and isElement(headStartEdit) then
+                local playerName = DGS:dgsGridListGetItemText(playerList, newRow, 1)
+                local targetPlayer = getPlayerFromName(playerName)
+                if targetPlayer then
+                    DGS:dgsSetText(headStartEdit, tostring(getPlayerHeadStartPercent(targetPlayer)))
+                end
             end
         end, false)
 
@@ -255,6 +345,20 @@ local function toggleAdminWindow()
         addEventHandler("onDgsMouseClickUp", respawnClosestBtn, function() triggerServerEvent("adminRespawnGoldClosest", resourceRoot) end, false)
         addEventHandler("onDgsMouseClickUp", respawnLastBtn, function() triggerServerEvent("adminRespawnGoldLast", resourceRoot) end, false)
         addEventHandler("onDgsMouseClickUp", respawnRandomBtn, function() triggerServerEvent("adminRespawnGoldRandomNearby", resourceRoot) end, false)
+
+        DGS:dgsCreateLabel(10, 180, 190, 30, "Steal Shield Duration (s):", false, goldTab)
+        stealShieldEdit = DGS:dgsCreateEdit(205, 180, 80, 30, "5", false, goldTab)
+        local setStealShieldBtn = DGS:dgsCreateButton(295, 180, width - 305, 30, "Set Shield Time", false, goldTab)
+        addEventHandler("onDgsMouseClickUp", setStealShieldBtn, function()
+            local val = tonumber(DGS:dgsGetText(stealShieldEdit))
+            if val ~= nil then
+                triggerServerEvent("adminSetStealShieldSeconds", resourceRoot, val)
+            else
+                outputChatBox("Enter a valid numeric shield duration in seconds (0-60).", 255, 0, 0)
+            end
+        end, false)
+
+        updatePropsFieldsUI()
 
         local momentumTab = DGS:dgsCreateTab("Momentum", tabPanel)
         local scrollPane = DGS:dgsCreateScrollPane(0, 0, width, height - 120, false, momentumTab)
@@ -293,21 +397,19 @@ local function toggleAdminWindow()
             triggerServerEvent("savePropsFromServer", resourceRoot, localConsts)
             outputChatBox("Properties saved and synced to server.", 0, 255, 0)
         end, false)
-        addEventHandler("onDgsMouseClickUp", closeBtn, function()
-            DGS:dgsCloseWindow(adminWindow)
-            adminWindow = nil
-            showCursor(false)
-            powerListPane = nil
-            powerRows = {}
-            stealModeLabel = nil
-            stealModeToggleBtn = nil
-        end, false)
+        addEventHandler("onDgsMouseClickUp", closeBtn, closeAdminWindow, false)
         triggerServerEvent("onSetTempPowerQuota", resourceRoot, nil)
         showCursor(true)
     end
 end
 
 bindKey("F6", "down", toggleAdminWindow)
+
+addEventHandler("onClientResourceStop", resourceRoot, function()
+    if adminWindow then
+        guiSetInputEnabled(false)
+    end
+end)
 
 addCommandHandler("checktemp", function()
     local count = 0

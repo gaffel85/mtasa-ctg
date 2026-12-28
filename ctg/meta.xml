@@ -35,6 +35,8 @@
 	<script src="data/stealmode.server.lua" />
 	<script src="data/invulnerable.shared.lua" />
 	<script src="data/invulnerable.shared.lua" type="client" />
+	<script src="data/head_start.shared.lua" />
+	<script src="data/head_start.shared.lua" type="client" />
 	<script src="client/speed_warning.lua" type="client" />
 	<script src="client/victory.client.lua" type="client" />
 	<!-- Core Systems -->
@@ -122,6 +124,7 @@
 	<script src="server/catch.up.lua" />
 	<script src="server/super_catchup_manager.lua" />
 	<script src="server/invulnerable_manager.lua" />
+	<script src="server/head_start_manager.lua" />
 	<script src="server/respawn_manager.lua" />
 	<script src="server/cleaner.server.lua" />
 	<script src="server/scoreboard.lua" />
@@ -135,6 +138,7 @@
 	<script src="client/help.gui.lua" type="client" />
 	<script src="client/ghost.client.lua" type="client" />
 	<script src="client/location.client.lua" type="client" />
+	<script src="client/location.debug.blips.lua" type="client" />
 	<script src="client/energy.ui.lua" type="client" />
 	<script src="client/keybinds.ui.lua" type="client" />
 	<script src="client/energy.filler.lua" type="client" />

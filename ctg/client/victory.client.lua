@@ -178,10 +178,3 @@ addEventHandler("onClientResourceStop", resourceRoot, function()
     setCameraTarget(localPlayer)
     fadeCamera(true, 0)
 end)
-
--- Manual triggers for debugging
-for i = 1, 5 do
-    bindKey(tostring(i + 4), "down", function()
-        triggerServerEvent("requestVictorySequence", resourceRoot, i)
-    end)
-end

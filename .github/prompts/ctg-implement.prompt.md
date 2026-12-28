@@ -11,7 +11,7 @@ When this command is invoked, strictly follow these steps:
 1. **Check for Task ID:** If the user has NOT provided a specific `<task-id>`, immediately stop and respond with:
 > I am ready to implement the code.
 >
-> Please provide the `<task-id>` (e.g., `ctg-0001`) so I can locate the implementation plan.
+> Please provide the `<task-id>` (e.g., `ctg-0004-special-head-start`) so I can locate the implementation plan.
 
 2. **If `<task-id>` is provided:**
    - Read `docs/tasks/<task-id>/story.md`, paying special attention to the `## Implementation Plan` section.

@@ -9,13 +9,13 @@ Orchestrate the full feature development lifecycle for **MTA:SA Capture the Gold
 3. **Plan** (`.github/prompts/ctg-plan.prompt.md`)
 4. **Implement** (`.github/prompts/ctg-implement.prompt.md`)
 
-Automatically advance from **Story → Research → Plan** without unnecessary pauses, and **pause to ask the user** only when clarification, an architectural choice, or plan approval before implementation is needed.
+Automatically advance from **Story → Research → Plan → Implement** without unnecessary pauses, and **pause to ask the user** only when clarification, an unresolved decision, or a blocker requires user input.
 
 ## Workflow Execution
 
 ### Phase 0: Detect Entry Point
 Inspect the user's initial message:
-- **Case A — Existing `<task-id>` provided** (e.g., `ctg-0001` and `docs/tasks/<task-id>/story.md` exists):
+- **Case A — Existing `<task-id>` provided** (e.g., `ctg-0004-special-head-start`, or a legacy ID like `ctg-0001`, and `docs/tasks/<task-id>/story.md` exists; if only the `ctg-XXXX` prefix is given, match the existing `docs/tasks/ctg-XXXX*` folder):
   - Skip Phase 1 and **go directly to Phase 2 (Research)**.
 - **Case B — Feature description provided, no `<task-id>`**:
   - Start at **Phase 1 (Story Creation)** using the user's description.
@@ -27,7 +27,7 @@ Inspect the user's initial message:
 ### Phase 1: Story Creation (`[Phase 1/4: Story]`)
 - Launch a dedicated **CTG Story Creator** subagent that reads and follows `.github/prompts/ctg-story.prompt.md`.
 - If the subagent needs clarification on ambiguous requirements, relay its questions to the user and resume the same subagent with the user's answers.
-- Once the subagent creates `docs/tasks/<task-id>/story.md`:
+- Once the subagent creates `docs/tasks/<task-id>/story.md` (named `ctg-XXXX-<short-kebab-slug>`, e.g., `ctg-0004-special-head-start`):
   - **Do NOT pause for confirmation.** Inform the user that `<task-id>` was created and **immediately launch Phase 2 (Research)**.
 
 ---
@@ -43,7 +43,8 @@ Inspect the user's initial message:
 - Launch a fresh **CTG Planner** subagent that reads `.github/prompts/ctg-plan.prompt.md`, `docs/tasks/<task-id>/story.md`, and `docs/tasks/<task-id>/research.md`.
 - **Conditional input pause:** The Planner should only pause to ask questions or present options if a choice **affects gameplay** or if it genuinely cannot decide between technical approaches. If one technical approach is clearly best and gameplay is clear, it picks it autonomously and appends `## Implementation Plan` directly to `docs/tasks/<task-id>/story.md`.
 - If the Planner does need input, relay its questions/options to the user and resume the same Planner subagent with the user's decision.
-- **Pause for plan approval:** Share the plan summary and wait for explicit user approval before launching Phase 4.
+- Once `## Implementation Plan` is appended (`STATUS: PLAN_READY`):
+  - **Do NOT pause for approval.** Briefly share the plan summary and **immediately launch Phase 4 (Implement)**.
 
 ---
 
@@ -54,6 +55,6 @@ Inspect the user's initial message:
 
 ## Guardrails
 - **Isolated subagent per phase:** Never run all phases in one shared context; pass `<task-id>` and file paths between phases via markdown files.
-- **Auto-advance Story → Research → Plan:** Only pause when user input or plan approval is actually required.
-- **Never start implementing** before the user approves the plan in Phase 3.
+- **Auto-advance Story → Research → Plan → Implement:** Only pause when user input or a blocker actually requires it.
+- **Pause before implementing only for unresolved questions:** Do not ask for confirmation when the plan is ready with no open questions; only stop if the Planner genuinely needs user input (`STATUS: NEEDS_INPUT`).
 - **Stay transparent:** Always show the current phase (e.g., `[Phase 2/4: Research]`).
