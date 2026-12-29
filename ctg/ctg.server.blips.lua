@@ -1,6 +1,7 @@
 function refreshAllBlips()
     updateDescriptionOnBlipsChange()
     destroyElementsByType("blip")
+    destroyElementsByType("radararea")
 
     local players = getElementsByType("player")
     for k, player in ipairs(players) do
@@ -39,14 +40,22 @@ function refreshAllBlips()
                     local posX, posY, posZ = hideout.pos.x, hideout.pos.y, hideout.pos.z
                     
                     local ownTeamHideoutBlip = createBlip(posX, posY, posZ, 31, 1, 255, 0, 0, 255, 5)
-                    local otherTeamHideoutBlip = createBlip(posX, posY, posZ, 23, 1, 255, 0, 0, 255, 5)
                     setElementVisibleTo(ownTeamHideoutBlip, root, false)
-                    setElementVisibleTo(otherTeamHideoutBlip, root, false)
                     for k, member in ipairs(getPlayersInTeam(team.team)) do
                         setElementVisibleTo(ownTeamHideoutBlip, member, true)    
                     end
-                    for k, member in ipairs(getPlayersInTeam(team.otherTeam.team)) do
-                        setElementVisibleTo(otherTeamHideoutBlip, member, true)    
+
+                    local area = getEnemyHideoutArea(team)
+                    local areaColor = getConst().enemyHideoutAreaColor
+                    if area then
+                        local enemyArea = createRadarArea(area.leftX, area.bottomY, area.sizeX, area.sizeY, areaColor.r, areaColor.g, areaColor.b, areaColor.a, root)
+                        local otherTeamHideoutBlip = createBlip(area.centerX, area.centerY, posZ, 23, 1, 255, 0, 0, 255, 5)
+                        setElementVisibleTo(enemyArea, root, false)
+                        setElementVisibleTo(otherTeamHideoutBlip, root, false)
+                        for k, member in ipairs(getPlayersInTeam(team.otherTeam.team)) do
+                            setElementVisibleTo(enemyArea, member, true)
+                            setElementVisibleTo(otherTeamHideoutBlip, member, true)
+                        end
                     end
 
                     if (team.team == goldCarrierNativeTeam) then

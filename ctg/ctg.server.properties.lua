@@ -14,6 +14,12 @@ local props = {
             getaway = 0
         },
         hideoutSpawnDistance = 1000,
+        enemyHideoutAreaSize = 300,
+        enemyHideoutAreaMinOffset = 50,
+        enemyHideoutAreaMaxOffset = 120,
+        enemyHideoutAreaEdgeMargin = 20,
+        enemyHideoutAreaCandidates = 24,
+        enemyHideoutAreaColor = { r = 255, g = 50, b = 50, a = 110 },
         goldSpawnTime = 5,
         gatherTime = 20,
         postVictoryDelayMs = 3000,

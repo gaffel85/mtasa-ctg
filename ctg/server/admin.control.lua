@@ -9,6 +9,7 @@ addEvent("adminSetPlayerHeadStart", true)
 addEvent("adminSetHeadStartDistanceRange", true)
 addEvent("adminSetStealShieldSeconds", true)
 addEvent("adminSetHandicapMinPercentages", true)
+addEvent("adminSetPlayerToddlerFollow", true)
 
 -- handler for money. first parameter is the player nick, second is the money
 addEventHandler("fromClientSetPlayerMoney", getRootElement(),
@@ -400,5 +401,33 @@ addEventHandler("adminSetHandicapMinPercentages", resourceRoot,
         updateProps("consts.handicapTotalMinPercentage", totalMinP / 100)
         outputDebugString(string.format("[CTG] Handicap min speed set to score=%d%%, total=%d%%", scoreMinP, totalMinP))
         outputChatBox("#FFD700[CTG] #FFFFFFHandicap min speed set to Score: " .. scoreMinP .. "%, Total: " .. totalMinP .. "%.", root, 255, 255, 255, true)
+    end
+)
+
+addEventHandler("adminSetPlayerToddlerFollow", resourceRoot,
+    function(toddlerPlayer, targetPlayer)
+        -- Temporarily disabled auth check (matches other admin handlers)
+        -- if not isAuthorizedAdmin(client) then
+        --     outputChatBox("#FF4444[CTG] #FFFFFFYou are not authorized to change Toddler Mode.", client, 255, 255, 255, true)
+        --     return
+        -- end
+
+        local ok, resultOrErr = setPlayerToddlerTarget(toddlerPlayer, targetPlayer)
+        if not ok then
+            if resultOrErr == "self_follow" then
+                outputChatBox("#FF4444[CTG] #FFFFFFA player cannot follow themselves.", client, 255, 255, 255, true)
+            else
+                outputChatBox("#FF4444[CTG] #FFFFFFInvalid player selection for Toddler Mode.", client, 255, 255, 255, true)
+            end
+            return
+        end
+
+        local toddlerName = getPlayerName(toddlerPlayer)
+        if resultOrErr then
+            local targetName = getPlayerName(resultOrErr)
+            outputChatBox("#FFD700[CTG] #FFFFFFToddler mode ENABLED for " .. toddlerName .. " (following " .. targetName .. ").", root, 255, 255, 255, true)
+        else
+            outputChatBox("#FFD700[CTG] #FFFFFFToddler mode DISABLED for " .. toddlerName .. ".", root, 255, 255, 255, true)
+        end
     end
 )

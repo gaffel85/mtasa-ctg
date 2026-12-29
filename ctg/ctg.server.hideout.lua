@@ -1,4 +1,96 @@
 local hideouts
+local enemyHideoutAreas = {}
+
+local function computeEnemyHideoutArea(posX, posY, posZ)
+    local consts = getConst()
+    local size = consts.enemyHideoutAreaSize
+    local halfSize = size / 2
+    local edgeMargin = consts.enemyHideoutAreaEdgeMargin
+    local maxAxisOffset = math.max(0, halfSize - edgeMargin)
+    local effectiveMaxOffset = math.min(consts.enemyHideoutAreaMaxOffset, maxAxisOffset)
+    local effectiveMinOffset = math.min(consts.enemyHideoutAreaMinOffset, effectiveMaxOffset)
+    local candidateCount = math.max(1, consts.enemyHideoutAreaCandidates)
+    local queryRadius = halfSize * math.sqrt(2)
+
+    local bestCx, bestCy = posX, posY
+    local bestScore = -1
+
+    for _ = 1, candidateCount do
+        local angle = math.random() * 2 * math.pi
+        local dist = effectiveMinOffset + math.random() * (effectiveMaxOffset - effectiveMinOffset)
+        local dx = math.cos(angle) * dist
+        local dy = math.sin(angle) * dist
+        local cx = posX + dx
+        local cy = posY + dy
+
+        local score = 0
+        if type(getLocations) == "function" then
+            local nearby = getLocations(cx, cy, posZ, queryRadius)
+            if nearby and #nearby > 0 then
+                local q1, q2, q3, q4 = false, false, false, false
+                local pointCount = 0
+                for _, pt in ipairs(nearby) do
+                    if pt.x and pt.y and math.abs(pt.x - cx) <= halfSize and math.abs(pt.y - cy) <= halfSize then
+                        pointCount = pointCount + 1
+                        if pt.x >= cx then
+                            if pt.y >= cy then
+                                q1 = true
+                            else
+                                q4 = true
+                            end
+                        else
+                            if pt.y >= cy then
+                                q2 = true
+                            else
+                                q3 = true
+                            end
+                        end
+                    end
+                end
+                local quadrantsCovered = (q1 and 1 or 0) + (q2 and 1 or 0) + (q3 and 1 or 0) + (q4 and 1 or 0)
+                score = (quadrantsCovered * 1000) + pointCount
+            end
+        end
+
+        if score > bestScore then
+            bestScore = score
+            bestCx = cx
+            bestCy = cy
+        end
+    end
+
+    return {
+        leftX = bestCx - halfSize,
+        bottomY = bestCy - halfSize,
+        sizeX = size,
+        sizeY = size,
+        centerX = bestCx,
+        centerY = bestCy,
+    }
+end
+
+function getEnemyHideoutArea(team)
+    if not team or not team.team then
+        return nil
+    end
+    local area = enemyHideoutAreas[team.team]
+    if area then
+        return area
+    end
+    local hideout = getTeamHideout(team)
+    if hideout and hideout.pos then
+        area = computeEnemyHideoutArea(hideout.pos.x, hideout.pos.y, hideout.pos.z)
+        enemyHideoutAreas[team.team] = area
+        return area
+    end
+    return nil
+end
+
+function clearEnemyHideoutArea(team)
+    if team and team.team then
+        enemyHideoutAreas[team.team] = nil
+    end
+end
 
 function setHideouts(spawns)
     hideouts = spawns
@@ -30,6 +122,8 @@ function spawnNewHideoutForTeam(team, otherTeamsHideout)
         hideout = chooseRandomCloseToByLimits(hideouts, sourcePos , distanceFromMean, getConst().goldSpawnSafeDistance, getConst().goldSpawnMinDistance)
     end
     local posX, posY, posZ = coordsFromEdl(hideout)
+
+    enemyHideoutAreas[team.team] = computeEnemyHideoutArea(posX, posY, posZ)
 
     return setTeamHideout(team, hideout, { x = posX, y = posY, z = posZ }, createMarker(posX, posY, posZ, "checkpoint", 2.0, 255, 0, 0), getElementData(hideout, "desc"))
 end
@@ -67,6 +161,7 @@ function removeOldHideout()
             end
         end
         setTeamHideoutObj(team, nil)
+        clearEnemyHideoutArea(team)
     end
     refreshAllBlips()
 end

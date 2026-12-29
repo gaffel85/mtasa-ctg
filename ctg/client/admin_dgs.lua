@@ -3,6 +3,7 @@ local DGS = exports.dgs
 local adminWindow = nil
 local playerList = nil
 local destCombo = nil
+local toddlerTargetCombo = nil
 local headStartEdit = nil
 local hsMinDistEdit = nil
 local hsMaxDistEdit = nil
@@ -90,6 +91,7 @@ local function updatePlayerList()
     if not playerList then return end
     DGS:dgsGridListClear(playerList)
     if destCombo then DGS:dgsComboBoxClear(destCombo) end
+    if toddlerTargetCombo then DGS:dgsComboBoxClear(toddlerTargetCombo) end
     
     for _, player in ipairs(getElementsByType("player")) do
         local playerName = getPlayerName(player)
@@ -103,7 +105,11 @@ local function updatePlayerList()
         DGS:dgsGridListSetItemColor(playerList, row, 3, invuln and tocolor(0, 255, 0) or tocolor(255, 0, 0))
         local headStartPct = getPlayerHeadStartPercent(player)
         DGS:dgsGridListSetItemText(playerList, row, 4, tostring(headStartPct) .. "%")
+        local followTarget = getPlayerToddlerTarget(player)
+        DGS:dgsGridListSetItemText(playerList, row, 5, followTarget and getPlayerName(followTarget) or "No")
+        DGS:dgsGridListSetItemColor(playerList, row, 5, followTarget and tocolor(0, 255, 0) or tocolor(255, 0, 0))
         if destCombo then DGS:dgsComboBoxAddItem(destCombo, playerName) end
+        if toddlerTargetCombo then DGS:dgsComboBoxAddItem(toddlerTargetCombo, playerName) end
     end
 end
 
@@ -156,7 +162,7 @@ addEventHandler("onClientElementDataChange", resourceRoot, function(dataName)
 end)
 
 addEventHandler("onClientElementDataChange", root, function(dataName)
-    if isElement(adminWindow) and (dataName == getPlayerInvulnerableDataKey() or dataName == "hasSuperCatchup" or dataName == getPlayerHeadStartDataKey()) then
+    if isElement(adminWindow) and (dataName == getPlayerInvulnerableDataKey() or dataName == "hasSuperCatchup" or dataName == getPlayerHeadStartDataKey() or dataName == getPlayerToddlerTargetDataKey()) then
         updatePlayerList()
     end
 end)
@@ -207,6 +213,7 @@ local function closeAdminWindow()
     powerRows = {}
     stealModeLabel = nil
     stealModeToggleBtn = nil
+    toddlerTargetCombo = nil
     headStartEdit = nil
     hsMinDistEdit = nil
     hsMaxDistEdit = nil
@@ -236,13 +243,14 @@ local function toggleAdminWindow()
         local tabPanel = DGS:dgsCreateTabPanel(0, 0, width, height - 80, false, adminWindow)
         
         local playerTab = DGS:dgsCreateTab("Players", tabPanel)
-        playerList = DGS:dgsCreateGridList(10, 10, width - 20, height - 380, false, playerTab)
-        DGS:dgsGridListAddColumn(playerList, "Player", 0.42)
-        DGS:dgsGridListAddColumn(playerList, "Power", 0.18)
-        DGS:dgsGridListAddColumn(playerList, "Invuln", 0.18)
-        DGS:dgsGridListAddColumn(playerList, "Head Start", 0.22)
+        playerList = DGS:dgsCreateGridList(10, 10, width - 20, height - 420, false, playerTab)
+        DGS:dgsGridListAddColumn(playerList, "Player", 0.34)
+        DGS:dgsGridListAddColumn(playerList, "Power", 0.13)
+        DGS:dgsGridListAddColumn(playerList, "Invuln", 0.13)
+        DGS:dgsGridListAddColumn(playerList, "HS", 0.14)
+        DGS:dgsGridListAddColumn(playerList, "Follow", 0.26)
         
-        local grantBtn = DGS:dgsCreateButton(10, height - 360, (width - 30) / 2, 30, "Toggle Super Catchup", false, playerTab)
+        local grantBtn = DGS:dgsCreateButton(10, height - 400, (width - 30) / 2, 30, "Toggle Super Catchup", false, playerTab)
         addEventHandler("onDgsMouseClickUp", grantBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -256,8 +264,8 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local scoreEdit = DGS:dgsCreateEdit(width / 2 + 5, height - 360, 60, 30, "0", false, playerTab)
-        local setScoreBtn = DGS:dgsCreateButton(width / 2 + 70, height - 360, width / 2 - 80, 30, "Set Score", false, playerTab)
+        local scoreEdit = DGS:dgsCreateEdit(width / 2 + 5, height - 400, 60, 30, "0", false, playerTab)
+        local setScoreBtn = DGS:dgsCreateButton(width / 2 + 70, height - 400, width / 2 - 80, 30, "Set Score", false, playerTab)
         addEventHandler("onDgsMouseClickUp", setScoreBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -267,7 +275,7 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local fixBtn = DGS:dgsCreateButton(10, height - 320, (width - 30) / 2, 30, "Fix & Respawn Player", false, playerTab)
+        local fixBtn = DGS:dgsCreateButton(10, height - 360, (width - 30) / 2, 30, "Fix & Respawn Player", false, playerTab)
         addEventHandler("onDgsMouseClickUp", fixBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -276,7 +284,7 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        local invulnBtn = DGS:dgsCreateButton(width / 2 + 5, height - 320, (width - 30) / 2, 30, "Toggle Invulnerable", false, playerTab)
+        local invulnBtn = DGS:dgsCreateButton(width / 2 + 5, height - 360, (width - 30) / 2, 30, "Toggle Invulnerable", false, playerTab)
         addEventHandler("onDgsMouseClickUp", invulnBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -288,9 +296,9 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        DGS:dgsCreateLabel(10, height - 280, 100, 30, "Teleport to:", false, playerTab)
-        destCombo = DGS:dgsCreateComboBox(110, height - 285, width - 120, 30, "Select Player", false, playerTab)
-        local teleportBtn = DGS:dgsCreateButton(10, height - 245, width - 20, 30, "Teleport Selected to Destination", false, playerTab)
+        DGS:dgsCreateLabel(10, height - 320, 100, 30, "Teleport to:", false, playerTab)
+        destCombo = DGS:dgsCreateComboBox(110, height - 325, width - 120, 30, "Select Player", false, playerTab)
+        local teleportBtn = DGS:dgsCreateButton(10, height - 285, width - 20, 30, "Teleport Selected to Destination", false, playerTab)
         addEventHandler("onDgsMouseClickUp", teleportBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             local destItem = DGS:dgsComboBoxGetSelectedItem(destCombo)
@@ -303,9 +311,9 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        DGS:dgsCreateLabel(10, height - 205, 110, 30, "Head Start %:", false, playerTab)
-        headStartEdit = DGS:dgsCreateEdit(120, height - 205, 80, 30, "0", false, playerTab)
-        local setHeadStartBtn = DGS:dgsCreateButton(210, height - 205, width - 220, 30, "Set Head Start %", false, playerTab)
+        DGS:dgsCreateLabel(10, height - 245, 110, 30, "Head Start %:", false, playerTab)
+        headStartEdit = DGS:dgsCreateEdit(120, height - 245, 80, 30, "0", false, playerTab)
+        local setHeadStartBtn = DGS:dgsCreateButton(210, height - 245, width - 220, 30, "Set Head Start %", false, playerTab)
         addEventHandler("onDgsMouseClickUp", setHeadStartBtn, function()
             local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
             if selectedRow ~= -1 then
@@ -320,11 +328,11 @@ local function toggleAdminWindow()
             end
         end, false)
 
-        DGS:dgsCreateLabel(10, height - 165, 130, 30, "HS Gold Dist %:", false, playerTab)
-        hsMinDistEdit = DGS:dgsCreateEdit(140, height - 165, 55, 30, "50", false, playerTab)
-        DGS:dgsCreateLabel(200, height - 165, 15, 30, "-", false, playerTab)
-        hsMaxDistEdit = DGS:dgsCreateEdit(215, height - 165, 55, 30, "75", false, playerTab)
-        local setHsDistBtn = DGS:dgsCreateButton(280, height - 165, width - 290, 30, "Set Global Dist %", false, playerTab)
+        DGS:dgsCreateLabel(10, height - 205, 130, 30, "HS Gold Dist %:", false, playerTab)
+        hsMinDistEdit = DGS:dgsCreateEdit(140, height - 205, 55, 30, "50", false, playerTab)
+        DGS:dgsCreateLabel(200, height - 205, 15, 30, "-", false, playerTab)
+        hsMaxDistEdit = DGS:dgsCreateEdit(215, height - 205, 55, 30, "75", false, playerTab)
+        local setHsDistBtn = DGS:dgsCreateButton(280, height - 205, width - 290, 30, "Set Global Dist %", false, playerTab)
         addEventHandler("onDgsMouseClickUp", setHsDistBtn, function()
             local minVal = tonumber(DGS:dgsGetText(hsMinDistEdit))
             local maxVal = tonumber(DGS:dgsGetText(hsMaxDistEdit))
@@ -333,6 +341,46 @@ local function toggleAdminWindow()
             else
                 outputChatBox("Enter valid numeric min and max distance percentages (0-100).", 255, 0, 0)
             end
+        end, false)
+
+        DGS:dgsCreateLabel(10, height - 165, 100, 30, "Toddler Follow:", false, playerTab)
+        toddlerTargetCombo = DGS:dgsCreateComboBox(110, height - 165, width - 260, 30, "Select Target", false, playerTab)
+        local followBtn = DGS:dgsCreateButton(width - 145, height - 165, 70, 30, "Follow", false, playerTab)
+        local stopFollowBtn = DGS:dgsCreateButton(width - 70, height - 165, 60, 30, "Stop", false, playerTab)
+        addEventHandler("onDgsMouseClickUp", followBtn, function()
+            local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
+            local targetItem = DGS:dgsComboBoxGetSelectedItem(toddlerTargetCombo)
+            if selectedRow == -1 or targetItem == -1 then
+                outputChatBox("Select both a toddler player and a target player to follow.", 255, 0, 0)
+                return
+            end
+            local toddlerName = DGS:dgsGridListGetItemText(playerList, selectedRow, 1)
+            local targetName = DGS:dgsComboBoxGetItemText(toddlerTargetCombo, targetItem)
+            local toddlerPlayer = getPlayerFromName(toddlerName)
+            local targetPlayer = getPlayerFromName(targetName)
+            if not toddlerPlayer or not targetPlayer then
+                outputChatBox("Selected player is no longer online.", 255, 0, 0)
+                return
+            end
+            if toddlerPlayer == targetPlayer then
+                outputChatBox("A player cannot follow themselves.", 255, 0, 0)
+                return
+            end
+            triggerServerEvent("adminSetPlayerToddlerFollow", resourceRoot, toddlerPlayer, targetPlayer)
+        end, false)
+        addEventHandler("onDgsMouseClickUp", stopFollowBtn, function()
+            local selectedRow = DGS:dgsGridListGetSelectedItem(playerList)
+            if selectedRow == -1 then
+                outputChatBox("Select a player to stop following.", 255, 0, 0)
+                return
+            end
+            local toddlerName = DGS:dgsGridListGetItemText(playerList, selectedRow, 1)
+            local toddlerPlayer = getPlayerFromName(toddlerName)
+            if not toddlerPlayer then
+                outputChatBox("Selected player is no longer online.", 255, 0, 0)
+                return
+            end
+            triggerServerEvent("adminSetPlayerToddlerFollow", resourceRoot, toddlerPlayer, false)
         end, false)
 
         addEventHandler("onDgsGridListSelect", playerList, function(newRow)

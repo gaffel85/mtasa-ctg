@@ -74,7 +74,7 @@ function unmakeMeGhostForMyself(player, vehicle)
 	setPlayerNametagShowing ( player, true )
     
     for i, otherPlayer in ipairs(getElementsByType("player")) do
-        if not isPlayerGhost(otherPlayer) then
+        if not isPlayerGhost(otherPlayer) and not isToddlerFollowCollisionPair(player, otherPlayer) then
             local otherVehicle = getPedOccupiedVehicle( otherPlayer )
             if isElement(otherVehicle) then
                 setElementCollidableWith( vehicle, otherVehicle , true)
@@ -89,7 +89,7 @@ function unmakeOtherPlayerGhostForMe(player, vehicle)
     setElementAlpha( player, 255 )
 
     local otherVehicle = getPedOccupiedVehicle( getLocalPlayer() )
-    if isElement(otherVehicle) then
+    if isElement(otherVehicle) and not isToddlerFollowCollisionPair(player, getLocalPlayer()) then
         setElementCollidableWith( vehicle, otherVehicle , true)
     end
 end
