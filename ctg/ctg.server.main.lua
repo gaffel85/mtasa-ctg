@@ -200,6 +200,9 @@ function testGather()
 end
 
 function respawnAfterMapFinished()
+    if syncDynamicSpawnsFromRepo then
+        syncDynamicSpawnsFromRepo()
+    end
     outputServerLog("Respawning all players after map finished")
     respawnAllPlayers()
 end
@@ -215,6 +218,9 @@ function startGameMap(startedMap)
     mapChanged(respawnAfterMapFinished)
     setGoldSpawns(goldSpawnPoints)
     setHideouts(hideouts)
+    if initDynamicSpawns then
+        initDynamicSpawns(mapRoot, goldSpawnPoints, hideouts)
+    end
     resetGame()
 end
 addEventHandler("onGamemodeMapStart", getRootElement(), startGameMap)
@@ -310,7 +316,15 @@ function goldDelivered(player)
     isVictorySequenceActive = true
 
     outputServerLog("[CTG-TRACE] Gold delivered by " .. getPlayerName(player))
-    lastOldHideout = getPlayerHideout(player).edl
+    local h = getPlayerHideout(player)
+    if h and h.pos then
+        lastOldHideout = { edl = h.edl, x = h.pos.x, y = h.pos.y, z = h.pos.z }
+        if setLastDynamicCapturePos then
+            setLastDynamicCapturePos(h.pos.x, h.pos.y, h.pos.z)
+        end
+    else
+        lastOldHideout = h and h.edl or nil
+    end
     -- removeOldHideout() -- Delay this
     givePointsToPlayer(getGoldCarrier(), 500)
     giveTeamScore(player, 500)
@@ -360,7 +374,12 @@ function activeRoundFinished(oldHideout)
         startPostDeliveryTransition(oldHideout)
     else
         nextVehicle()
-        local x, y, z = coordsFromEdl(oldHideout)
+        local x, y, z
+        if type(oldHideout) == "table" and oldHideout.x and oldHideout.y then
+            x, y, z = oldHideout.x, oldHideout.y, oldHideout.z or 0
+        else
+            x, y, z = coordsFromEdl(oldHideout)
+        end
         local gatherTime = math.min(getConst().goldSpawnTime, getConst().gatherTime)
         gatherPlayersAt(x, y, z, 70, gatherTime)
         scheduleNextGold(getConst().goldSpawnTime)

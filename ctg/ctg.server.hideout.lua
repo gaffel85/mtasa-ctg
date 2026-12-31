@@ -97,6 +97,19 @@ function setHideouts(spawns)
 end
 
 function spawnNewHideoutForTeam(team, otherTeamsHideout)
+    if isDynamicSpawnsEnabled and isDynamicSpawnsEnabled() then
+        local excludeCellKey = otherTeamsHideout and otherTeamsHideout.cellKey or nil
+        local pick = selectDynamicHideout and selectDynamicHideout(excludeCellKey)
+        if pick then
+            enemyHideoutAreas[team.team] = computeEnemyHideoutArea(pick.x, pick.y, pick.z)
+            local hideoutObj = setTeamHideout(team, pick.edl, { x = pick.x, y = pick.y, z = pick.z }, createMarker(pick.x, pick.y, pick.z, "checkpoint", 2.0, 255, 0, 0), pick.desc)
+            if hideoutObj then
+                hideoutObj.cellKey = pick.cellKey
+            end
+            return hideoutObj
+        end
+    end
+
     local sourcePos
     if getGoldCarrier() then
         local x, y, z = getElementPosition(getGoldCarrier())

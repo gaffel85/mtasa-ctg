@@ -1,0 +1,27 @@
+<map edf:definitions="ctg">
+    <mapid id="ctg-dyn" />
+    <dynamicSpawns enabled="true" />
+    <goldSpawnPoint id="goldSpawnPoint (1)" desc="" interior="0" posX="2629.5" posY="1072.2" posZ="10.2" rotX="0" rotY="0" rotZ="0"></goldSpawnPoint>
+    <goldSpawnPoint id="goldSpawnPoint (2)" desc="" interior="0" posX="2347.5" posY="1071.1" posZ="10.2" rotX="0" rotY="0" rotZ="0"></goldSpawnPoint>
+    <goldSpawnPoint id="goldSpawnPoint (3)" desc="" interior="0" posX="2367.3999" posY="1472.6" posZ="10.3" rotX="0" rotY="0" rotZ="0"></goldSpawnPoint>
+    <goldSpawnPoint id="goldSpawnPoint (4)" desc="" interior="0" posX="2638" posY="1473.8" posZ="10.4" rotX="0" rotY="0" rotZ="0"></goldSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (1)" interior="0" posX="2667.3999" posY="1167.9" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (2)" alpha="255" interior="0" posX="2667.3" posY="1170.4" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (3)" alpha="255" interior="0" posX="2667.2" posY="1172.9" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (4)" alpha="255" interior="0" posX="2667.1001" posY="1175.5" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (5)" alpha="255" interior="0" posX="2667.6001" posY="1165.3" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (6)" alpha="255" interior="0" posX="2667" posY="1178.2" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (7)" alpha="255" interior="0" posX="2660.8999" posY="1178.1" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (8)" alpha="255" interior="0" posX="2661" posY="1175.6" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (9)" alpha="255" interior="0" posX="2661.1001" posY="1173.1" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (10)" alpha="255" interior="0" posX="2661.3" posY="1170.4" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (11)" alpha="255" interior="0" posX="2661.5" posY="1167.8" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (12)" alpha="255" interior="0" posX="2661.5" posY="1165.3" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (13)" alpha="255" interior="0" posX="2655" posY="1165.3" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (14)" alpha="255" interior="0" posX="2654.8999" posY="1167.7" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (15)" alpha="255" interior="0" posX="2654.8999" posY="1170.1" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (16)" alpha="255" interior="0" posX="2654.8" posY="1172.7" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (17)" alpha="255" interior="0" posX="2654.5" posY="1175.4" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (18)" alpha="255" interior="0" posX="2654.2" posY="1178.4" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+    <playerSpawnPoint id="playerSpawnPoint (19)" alpha="255" interior="0" posX="2647.3" posY="1179.7" posZ="10.7" rotX="0" rotY="0" rotZ="92"></playerSpawnPoint>
+</map>

@@ -83,6 +83,9 @@ addEventHandler("locationFromClient", resourceRoot,
                 speedMet = locationAsArray[7] or false,
             }
             addLocation(location)
+            if onDynamicSpawnTelemetryAdded then
+                onDynamicSpawnTelemetryAdded(location)
+            end
             addPlotPoint(location)
             --createMarker(location.x, location.y, location.z, "corona")
         end

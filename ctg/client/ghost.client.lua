@@ -1,5 +1,21 @@
 local ghosts = {}
 local defaultAlpha = 150
+local cameraClipDisabled = false
+local previousVehicleClip = true
+
+local function updateGhostCameraClip()
+    local hasGhost = next(ghosts) ~= nil
+    if hasGhost and not cameraClipDisabled then
+        local objectsClip, vehiclesClip = getCameraClip()
+        previousVehicleClip = vehiclesClip
+        setCameraClip(objectsClip, false)
+        cameraClipDisabled = true
+    elseif not hasGhost and cameraClipDisabled then
+        local objectsClip = getCameraClip()
+        setCameraClip(objectsClip, previousVehicleClip)
+        cameraClipDisabled = false
+    end
+end
 
 function setPlayerAsGhost(player, isGhost, invisible)
     if isGhost then
@@ -7,6 +23,7 @@ function setPlayerAsGhost(player, isGhost, invisible)
     else
         ghosts[player] = nil
     end
+    updateGhostCameraClip()
 end
 
 function isPlayerGhost(player)
@@ -126,3 +143,14 @@ addEventHandler("onClientVehicleEnter", getRootElement(),
         end 
     end
 )
+
+addEventHandler("onClientPlayerQuit", getRootElement(), function()
+    if ghosts[source] ~= nil then
+        setPlayerAsGhost(source, false, false)
+    end
+end)
+
+addEventHandler("onClientResourceStop", resourceRoot, function()
+    ghosts = {}
+    updateGhostCameraClip()
+end)

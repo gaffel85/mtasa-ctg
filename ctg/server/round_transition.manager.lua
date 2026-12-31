@@ -240,7 +240,12 @@ function startPostDeliveryTransition(oldHideoutEdl)
     end
 
     local cfg = getTransitionConfig()
-    local sx, sy, sz = coordsFromEdl(oldHideoutEdl)
+    local sx, sy, sz
+    if type(oldHideoutEdl) == "table" and oldHideoutEdl.x and oldHideoutEdl.y then
+        sx, sy, sz = oldHideoutEdl.x, oldHideoutEdl.y, oldHideoutEdl.z or 0
+    else
+        sx, sy, sz = coordsFromEdl(oldHideoutEdl)
+    end
     spawnPos = { x = sx, y = sy, z = sz, rz = 0 }
     transitionPhase = "delay"
 

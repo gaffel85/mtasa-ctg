@@ -119,6 +119,7 @@
 	<script src="shared/location.repo.lua" />
 	<script src="shared/location.repo.lua" type="client" />
 	<script src="server/location.db.lua" />
+	<script src="server/dynamic_spawn.manager.lua" type="server" />
 	<script src="server/power.pickup.lua" />
 	<script src="server/gather.players.lua" />
 	<script src="server/score.system.lua" />
@@ -143,6 +144,7 @@
 	<script src="client/toddler_follow.client.lua" type="client" />
 	<script src="client/location.client.lua" type="client" />
 	<script src="client/location.debug.blips.lua" type="client" />
+	<script src="client/dynamic_spawn.debug.lua" type="client" />
 	<script src="client/energy.ui.lua" type="client" />
 	<script src="client/keybinds.ui.lua" type="client" />
 	<script src="client/energy.filler.lua" type="client" />

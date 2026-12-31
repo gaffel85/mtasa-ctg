@@ -88,6 +88,10 @@ function clearLastGoldSpawn()
 end
 
 function prepareNextGold()
+    if isDynamicSpawnsEnabled and isDynamicSpawnsEnabled() then
+        nextGoldEdl = nil
+        return
+    end
     nextGoldEdl = chooseRandomCloseToByLimits(goldSpawns, meanPositionOfPlayers(), getConst().goldSpawnDistance, getConst().goldSpawnSafeDistance, getConst().goldSpawnMinDistance)
 end
 
@@ -105,6 +109,22 @@ function scheduleNextGold(countdown)
 end
 
 function spawnNewGold()
+    if isDynamicSpawnsEnabled and isDynamicSpawnsEnabled() then
+        nextGoldEdl = nil
+        local pick = selectDynamicGoldSpawn and selectDynamicGoldSpawn()
+        if pick then
+            lastGoldSpawn = {
+                edl = pick.edl,
+                x = pick.x,
+                y = pick.y,
+                z = pick.z,
+                desc = pick.desc,
+            }
+            spawnGoldAtTransform(pick.x, pick.y, pick.z)
+            return pick.x, pick.y, pick.z
+        end
+    end
+
     local spawnEdl = nextGoldEdl
     if not spawnEdl then
         spawnEdl = chooseRandomCloseToByLimits(goldSpawns, meanPositionOfPlayers(), getConst().goldSpawnDistance, getConst().goldSpawnSafeDistance, getConst().goldSpawnMinDistance)
@@ -128,6 +148,9 @@ function spawnGoldAtTransform(posX, posY, posZ, hideVisual)
     removeOldGold()
     if (goldSpawnMarker == nil) then
         goldSpawnMarker = createGold(posX, posY, posZ, hideVisual)
+    end
+    if not lastGoldSpawn then
+        lastGoldSpawn = {}
     end
     lastGoldSpawn.x = posX
     lastGoldSpawn.y = posY

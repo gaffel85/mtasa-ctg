@@ -51,6 +51,25 @@ function getLocations(x, y, z, radius)
     return quadTree:queryRadius({ x = x, y = y }, radius)
 end
 
+function getLocationsInRange(xMin, xMax, yMin, yMax, onlySpeedMet)
+    local results = quadTree:queryRange({
+        xMin = xMin,
+        xMax = xMax,
+        yMin = yMin,
+        yMax = yMax,
+    }) or {}
+    if not onlySpeedMet then
+        return results
+    end
+    local filtered = {}
+    for _, pt in ipairs(results) do
+        if pt and pt.speedMet == true then
+            table.insert(filtered, pt)
+        end
+    end
+    return filtered
+end
+
 function getLocationsForPlayer(player)
     local playerLocations = {}
     for i, location in ipairs(locationsInList) do
